@@ -11,6 +11,7 @@ Every asset used in this practice project and where it came from.
 | Crumbs, alpha-fixed | `assets-src/fixed/crumbs.png` | Derived from crumbs-raw.png, same ffmpeg alpha fix | free | |
 | Baklava stack, no syrup (transparent) | `assets-src/higgsfield/stack-dry-raw.png` | Higgsfield, GPT Image 2.6, job `c49f6b1c-6f06-4bd4-81c1-50d0c8c1602c`, 2026-12-08, tray v2 used as a light/colour reference | 2 credits | 1744×2336 PNG with alpha; scene 2; approved |
 | Baklava stack with syrup (transparent) | `assets-src/higgsfield/stack-syrup-raw.png` | Higgsfield, GPT Image 2.6, job `b47f2b9a-8c94-4c73-91a3-09b4bf00e219`, 2026-12-08, edit of the no-syrup stack (used as reference) | 2 credits | 1744×2336 PNG with alpha; outline overlap with the no-syrup stack 98.3%, no shift; awaiting approval |
+| Copper syrup pitcher (transparent) | `assets-src/higgsfield/pitcher-raw.png` | Higgsfield, GPT Image 2.6, job `a2fa5d29-2aa5-4783-8a34-f02f31ed2843`, 2026-12-08, no-syrup stack used as a light/colour reference | 2 credits | 2048×2048 PNG with alpha; scene 2; approved. Tilt is ~15–20° (asked for 40°), so the page rotates it 20° more |
 | Tray, alpha-fixed | `assets-src/fixed/tray.png` | Derived from tray-raw.png with ffmpeg: alpha ≥240 → 255, ≤8 → 0 | free | Originals untouched |
 | Pistachios, alpha-fixed | `assets-src/fixed/pistachios.png` | Derived from pistachios-raw.png, same ffmpeg fix | free | |
 | Tray for web | `public/img/tray-1600.webp` (336 KB), `public/img/tray-900.webp` (164 KB) | Cropped + resized from the fixed tray | free | |
@@ -18,10 +19,12 @@ Every asset used in this practice project and where it came from.
 | Tray v2, alpha-fixed | `assets-src/fixed/tray-v2.png` | Derived from tray-v2-raw.png, same ffmpeg alpha fix | free | |
 | Tray v2 for web | `public/img/tray-v2-1600.webp` (307 KB), `public/img/tray-v2-900.webp` (152 KB) | Cropped to the tray + resized from the fixed tray v2 | free | 1600×1100 |
 | 32 crumb sprites | `public/img/crumbs/c01–c32.webp` (128 KB total) | Cut from the fixed crumbs sheet by alpha bounding box, max 72 px, colour darkened slightly to match the tray | free | sorted biggest (c01) to smallest (c32) |
+| Pitcher, alpha-fixed + trimmed | `assets-src/fixed/pitcher.png`, `assets-src/fixed/pitcher-crop.png` | Derived from pitcher-raw.png: same ffmpeg alpha fix, then cropped to the pitcher (1666×1934, spout tip at 8, 1246) | free | |
+| Pitcher for web | `public/img/pour/pitcher-900.webp` (112 KB), `public/img/pour/pitcher-600.webp` (50 KB) | Resized from the trimmed pitcher | free | the test page uses the 900 version |
 | Headline font: Shrikhand | `public/fonts/shrikhand-400-latin*.woff2` | Google Fonts (SIL Open Font License), self-hosted | free | |
 | Body font: DM Sans | `public/fonts/dm-sans-latin*.woff2` | Google Fonts (SIL Open Font License), self-hosted | free | |
 
-**Higgsfield credits used: 12 of 80.**
+**Higgsfield credits used: 14 of 80.**
 
 ## Prompts
 
@@ -36,3 +39,5 @@ Every asset used in this practice project and where it came from.
 **Stack, no syrup:** Editorial food photograph, 85mm lens look, of a small stack of three hand-cut pistachio baklava pieces, before any syrup is poured: the pastry is dry and matte, no gloss, no shine, no drips. Use the reference only for light, colour and pastry style; do not include the tray. Diamond-cut pieces with slightly uneven shapes and sizes, stacked slightly off-centre on each other so the layers show. Each piece shows its cut side: many thin flaky golden-brown phyllo layers with a dense green chopped pistachio filling in the middle. Deep golden-brown, not orange, darker baked edges, a few loose flakes, a light uneven scatter of chopped pistachio on the top piece. Camera about 20 degrees above, the stack centred in the lower two thirds of the frame with empty space above it. Soft window light from the upper left, natural shallow depth of field. Stack only, isolated on a fully transparent background: no plate, no table, no cast shadow, no text, no logo.
 
 **Stack with syrup:** Edit the reference photo: keep the same three baklava pieces exactly, with the same shapes, position, framing, light and pistachio topping. Only add syrup that was just poured on the top piece: a thin, uneven, glossy clear-amber coating with bright highlights, a small shallow pool on the top surface where the pour lands, and three or four thin drips running down the front and right edges onto the pieces below, one drip hanging from the bottom edge. The syrup is translucent golden, not orange and not opaque. The pastry under the syrup darkens slightly where it soaked in. No syrup stream from above. Transparent background, no plate, no shadow, no text.
+
+**Copper pitcher:** Editorial product photograph, 85mm lens look, of one small hand-hammered copper syrup pitcher with a long narrow pouring spout and a curved side handle, tinned silver inside. Use the reference only for light and colour; do not include any baklava. The pitcher is tilted forward about 40 degrees as if pouring toward the lower left: the spout points down and to the left, the handle is on the upper right. No liquid at all: no stream, no drops, nothing coming out of the spout. Warm worn copper with small hammer dents, slight patina and soft reflections. The whole pitcher fully in frame with a small margin, sharp focus. Soft window light from the upper left. Pitcher only, isolated on a fully transparent background: no table, no cast shadow, no text, no logo.

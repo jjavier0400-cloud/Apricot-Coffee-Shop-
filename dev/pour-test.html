@@ -39,14 +39,15 @@
               </g>
             </mask>
 
-            <!-- Stream colour across its width: darker amber edges, pale see-through gold middle -->
-            <linearGradient id="stream-fill" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stop-color="#6e3c0c" stop-opacity="0.92" />
-              <stop offset="0.25" stop-color="#e2b266" stop-opacity="0.6" />
-              <stop offset="0.5" stop-color="#fbe8bd" stop-opacity="0.62" />
-              <stop offset="0.75" stop-color="#ddaa5c" stop-opacity="0.6" />
-              <stop offset="1" stop-color="#683809" stop-opacity="0.94" />
+            <!-- Fades in the very top of the syrup sheet on the lip, so there is no hard seam where it
+                 starts. The script moves it to the spout (y values here are for the default position). -->
+            <linearGradient id="lip-fade-grad" class="js-lip-fade-grad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-312" y2="-286">
+              <stop offset="0" stop-color="#fff" stop-opacity="0" />
+              <stop offset="1" stop-color="#fff" stop-opacity="1" />
             </linearGradient>
+            <mask id="lip-fade" maskUnits="userSpaceOnUse" x="-400" y="-1400" width="2000" height="2800">
+              <rect x="-400" y="-1400" width="2000" height="2800" fill="url(#lip-fade-grad)" />
+            </mask>
             <!-- Little pool where the stream lands: clear in the middle, darker rim -->
             <radialGradient id="pool-fill" cx="0.42" cy="0.4" r="0.6">
               <stop offset="0" stop-color="#fff6dc" stop-opacity="0.75" />
@@ -61,8 +62,8 @@
               <stop offset="1" stop-color="#8a4f14" stop-opacity="0.85" />
             </radialGradient>
 
-            <!-- Shows only the part of the stream that has fallen so far -->
-            <clipPath id="stream-clip"><rect class="js-stream-clip" x="0" y="-4000" width="1000" height="4160" /></clipPath>
+            <!-- Shows only the part of the stream that has fallen so far (grows downward from the spout) -->
+            <clipPath id="stream-clip"><rect class="js-stream-clip" x="-400" y="-340" width="2000" height="500" /></clipPath>
           </defs>
 
           <image href="/img/pour/stack-dry-1000.webp" width="1000" height="1120" />
@@ -71,13 +72,31 @@
           <!-- Moving beads at the drip heads (hidden once a drip has finished running) -->
           <g class="js-beads" fill="url(#bead-fill)"></g>
 
-          <!-- The stream: shape and highlight are drawn by the script (uneven width) -->
+          <!-- The stream, in layers so it stays see-through (the script draws every shape):
+               1. body: pale gold, mostly transparent   2. lighter core   3. thin darker edges
+               4. white highlight that slides down, so it looks like it's flowing.
+               It sits BEHIND the pitcher: its top tucks under the spout, so there is no gap or seam. -->
           <g clip-path="url(#stream-clip)">
-            <path class="js-stream" fill="url(#stream-fill)" stroke="rgba(60, 30, 6, 0.7)" stroke-width="1.6" />
-            <path class="js-stream-hl" fill="none" stroke="rgba(255, 252, 240, 0.95)" stroke-width="3"
-                  stroke-linecap="round" stroke-dasharray="140 40 60 90" />
+            <path class="js-stream" fill="rgb(200, 118, 14)" fill-opacity="0.5" />
+            <path class="js-stream-core" fill="rgb(255, 200, 110)" fill-opacity="0.22" />
+            <path class="js-stream-edge" fill="none" stroke="rgb(120, 60, 8)" stroke-opacity="0.6" stroke-width="2.2" stroke-linejoin="round" />
+            <path class="js-stream-hl" fill="none" stroke="rgb(255, 252, 240)" stroke-opacity="0.9" stroke-width="4"
+                  stroke-linecap="round" stroke-dasharray="150 40 70 90" />
           </g>
-          <ellipse class="js-head" cx="600" cy="150" rx="0" ry="0" fill="url(#stream-fill)" />
+
+          <!-- Copper pitcher, upper right. Rotated around its spout tip, so the tip never moves
+               (the stream always starts there). Size and position are set by the script.
+               Image: 1666 x 1934 px, tip at (8, 1246) px. -->
+          <g class="js-pitcher" transform="translate(668 -195) rotate(-20)">
+            <image href="/img/pour/pitcher-900.webp" x="-3.3" y="-508.6" width="680" height="789.4" />
+          </g>
+
+          <!-- Thin syrup film on the silver lip, in front of the pitcher, fading in at its top -->
+          <g clip-path="url(#stream-clip)">
+            <path class="js-film" mask="url(#lip-fade)" fill="rgb(206, 128, 24)" fill-opacity="0.42"
+                  stroke="rgb(112, 58, 12)" stroke-opacity="0.35" stroke-width="1.5" />
+          </g>
+          <ellipse class="js-head" cx="600" cy="150" rx="0" ry="0" fill="rgb(206, 128, 24)" fill-opacity="0.5" />
           <ellipse class="js-pool" cx="600" cy="152" rx="62" ry="17" fill="url(#pool-fill)" />
         </svg>
       </div>
