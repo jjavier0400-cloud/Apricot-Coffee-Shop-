@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Viewport test (dev only)</title>
+<style>
+  html, body { margin: 0; background: #222; height: 100%; overflow: hidden; }
+  #wrap { transform-origin: 0 0; }
+  iframe { border: 0; display: block; background: #fff; }
+</style>
+</head>
+<body>
+<div id="wrap"><iframe id="f" src="/"></iframe></div>
+<script>
+  // Usage: /dev/viewport.html?w=390&h=844
+  // The iframe is its own viewport, so the site sees exactly w x h (media queries, ScrollTrigger, svh).
+  const q = new URLSearchParams(location.search);
+  const w = +q.get("w") || 390, h = +q.get("h") || 844;
+  const f = document.getElementById("f"), wrap = document.getElementById("wrap");
+  f.width = w; f.height = h;
+  const fit = () => { const s = Math.min(1, innerWidth / w, innerHeight / h); wrap.style.transform = `scale(${s})`; };
+  fit(); addEventListener("resize", fit);
+  // ?rm=1 simulates prefers-reduced-motion: reduce by overriding matchMedia inside the frame
+  // before the site's scripts run (Chrome tools here can't toggle the OS setting).
+  if (q.get("rm") === "1") {
+    fetch("/").then((r) => r.text()).then((html) => {
+      const fake = `<base href="${location.origin}/"><script>
+        const real = window.matchMedia.bind(window);
+        window.matchMedia = (m) => /prefers-reduced-motion/.test(m)
+          ? { matches: /:\\s*reduce\\s*\\)/.test(m), media: m, addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){} }
+          : real(m);
+      <\/script>`;
+      f.srcdoc = html.replace("<head>", "<head>" + fake);
+    });
+  }
+  // Helpers callable from devtools: scroll to a fraction of the scene-1 pin, and check overflow.
+  window.pinTo = (p) => { const win = f.contentWindow; win.scrollTo(0, Math.round(p * 1.5 * win.innerHeight)); };
+  window.overflow = () => { const d = f.contentDocument.documentElement; return { scrollWidth: d.scrollWidth, clientWidth: d.clientWidth, horizontalScroll: d.scrollWidth > d.clientWidth }; };
+</script>
+</body>
+</html>

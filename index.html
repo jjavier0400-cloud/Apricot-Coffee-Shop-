@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Apricot · Morristown (practice concept)</title>
+  <meta name="description" content="Practice concept for Apricot, a Turkish sweets, dried fruit, nut and coffee shop at 166 South St, Morristown, NJ." />
+  <link rel="preload" href="/fonts/shrikhand-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" as="image" href="/img/tray-900.webp" imagesrcset="/img/tray-900.webp 900w, /img/tray-1600.webp 1600w" imagesizes="(max-width: 700px) 94vw, 56vw" />
+  <link rel="stylesheet" href="/src/styles/base.css" />
+  <link rel="stylesheet" href="/src/styles/layer.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="#top">Apricot</a>
+    <a class="pill pill--small" href="tel:+19732061158">Call (973) 206-1158</a>
+  </header>
+
+  <main id="top">
+    <!-- Scene 1: Layer -->
+    <section class="scene layer" aria-labelledby="layer-title">
+      <div class="layer__stage">
+        <h1 id="layer-title" class="layer__title">Layer</h1>
+
+        <div class="layer__tray">
+          <img
+            class="layer__tray-img"
+            src="/img/tray-900.webp"
+            srcset="/img/tray-900.webp 900w, /img/tray-1600.webp 1600w"
+            sizes="(max-width: 700px) 94vw, 56vw"
+            width="1600" height="1072"
+            alt="A round copper tray of diamond-cut pistachio baklava, topped with crushed pistachio."
+            fetchpriority="high"
+          />
+          <div class="layer__pistachios" aria-hidden="true"></div>
+        </div>
+
+        <div class="layer__copy">
+          <p>Baklava, Turkish delight, dried fruit, nuts and coffee, on South Street in Morristown.</p>
+          <div class="cta">
+            <a class="pill" href="https://www.google.com/maps/search/?api=1&amp;query=166+South+St+Morristown+NJ+07960" target="_blank" rel="noopener">Get directions</a>
+            <a class="circle-btn" href="#next" aria-label="Scroll to the next scene">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Temporary: scene 2 is not built yet -->
+    <section id="next" class="placeholder">
+      <p>Scene 2 (Pour) is not built yet.</p>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

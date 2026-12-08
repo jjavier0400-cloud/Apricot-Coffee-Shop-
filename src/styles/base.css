@@ -1,0 +1,97 @@
+@font-face {
+  font-family: "Shrikhand";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/shrikhand-400-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin.woff2") format("woff2");
+}
+
+:root {
+  --cream: #f1e7d8;
+  --cream-deep: #e8dac6;
+  --coffee: #3b2418;
+  --coffee-soft: #5a3d2e;
+  --terra: #c2714b;
+  --display: "Shrikhand", Georgia, serif;
+  --body: "DM Sans", system-ui, sans-serif;
+  --pad: clamp(1rem, 3.5vw, 3rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--coffee-soft) var(--cream); }
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--coffee);
+  font: 400 1rem/1.5 var(--body);
+  overflow-x: clip;
+}
+img { display: block; max-width: 100%; height: auto; }
+::selection { background: var(--terra); color: var(--cream); }
+:focus-visible { outline: 2px solid var(--terra); outline-offset: 3px; border-radius: 4px; }
+a { color: inherit; text-underline-offset: 0.2em; }
+
+/* Header */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(0.75rem, 2vw, 1.25rem) var(--pad);
+}
+.wordmark {
+  font-family: var(--display);
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  text-decoration: none;
+  color: var(--coffee);
+}
+
+/* Buttons: dark pill + circular arrow */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 1.5rem;
+  border-radius: 999px;
+  background: var(--coffee);
+  color: var(--cream);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: background-color 0.3s var(--ease-out), transform 0.3s var(--ease-out);
+}
+.pill:hover { background: #24150d; transform: translateY(-1px); }
+.pill--small { min-height: 40px; padding: 0 1.1rem; font-size: 0.875rem; }
+
+.circle-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1.5px solid var(--coffee);
+  color: var(--coffee);
+  transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out);
+}
+.circle-btn:hover { background: var(--coffee); color: var(--cream); }
+
+.cta { display: flex; align-items: center; gap: 0.75rem; }
+
+/* Temporary placeholder for unbuilt scenes */
+.placeholder {
+  min-height: 60vh;
+  display: grid;
+  place-items: center;
+  background: var(--cream-deep);
+  color: var(--coffee-soft);
+}

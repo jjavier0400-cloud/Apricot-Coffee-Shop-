@@ -6,3 +6,5 @@ dist/
 .impeccable/mocks/
 .impeccable/config.local.json
 fontlab/
+assets-src/edgecheck/
+references/
