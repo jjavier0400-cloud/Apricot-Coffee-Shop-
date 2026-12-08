@@ -38,11 +38,34 @@
   position: relative;
   z-index: 2;
   width: min(56vw, 84svh);
-  aspect-ratio: 1600 / 1072;
+  aspect-ratio: 1600 / 1100;
   margin-top: calc(min(29vw, 42svh) * -0.24);
   flex-shrink: 0;
 }
-.layer__tray-img { width: 100%; height: 100%; }
+.layer__tray-img {
+  width: 100%;
+  height: 100%;
+  /* About 7% brighter and a touch warmer. sepia() adds warmth; kept tiny so it doesn't go orange. */
+  filter: brightness(1.07) sepia(0.05) saturate(1.03);
+}
+
+/* Shadow where the tray meets the table: narrower than the tray, darkest right under
+   the base, fading out softly. Slightly right of centre (light comes from the upper left). */
+.layer__tray::before {
+  content: "";
+  position: absolute;
+  z-index: -1; /* behind the tray picture */
+  left: 16%;
+  right: 12%;
+  bottom: -3.5%;
+  height: 7%;
+  border-radius: 50%;
+  background:
+    /* tight dark core right under the base */
+    radial-gradient(closest-side at 50% 40%, rgba(36, 18, 8, 0.6), rgba(36, 18, 8, 0.28) 45%, rgba(36, 18, 8, 0) 80%),
+    /* soft fade-out around it */
+    radial-gradient(closest-side, rgba(59, 36, 24, 0.18), rgba(59, 36, 24, 0) 100%);
+}
 
 .layer__pistachios { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 
@@ -59,6 +82,28 @@
   border-radius: 50%;
   mix-blend-mode: multiply;
   background: radial-gradient(closest-side, rgba(70, 28, 0, 0.9) 20%, rgba(70, 28, 0, 0) 100%);
+}
+
+/* Chopped pistachio crumbs (LOOK = "v2" in layer.js). */
+.crumb, .crumb-shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.crumb {
+  display: block;
+  /* Thin dark edge so pale crumbs stand out against the cream while they fall. */
+  filter: drop-shadow(0 1px 1px rgba(40, 16, 0, 0.55));
+}
+.crumb img { display: block; width: 100%; height: auto; }
+/* Nearest and farthest crumbs: slightly out of focus (depth of field). */
+.crumb--soft { filter: blur(0.6px) drop-shadow(0 1px 1px rgba(40, 16, 0, 0.45)); }
+.crumb-shadow {
+  aspect-ratio: 5 / 2;
+  border-radius: 50%;
+  mix-blend-mode: multiply;
+  background: radial-gradient(closest-side, rgba(70, 28, 0, 0.7) 15%, rgba(70, 28, 0, 0) 100%);
 }
 
 /* Copy + buttons: bottom-left on wide screens, under the tray on narrow ones. */

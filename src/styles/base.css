@@ -23,13 +23,15 @@
   --body: "DM Sans", system-ui, sans-serif;
   --pad: clamp(1rem, 3.5vw, 3rem);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Very faint paper grain: a tiny noise pattern drawn by the browser from this SVG (no image file). */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.23 0 0 0 0 0.14 0 0 0 0 0.09 0.16 0 0 0 -0.03'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--coffee-soft) var(--cream); }
 body {
   margin: 0;
-  background: var(--cream);
+  background: var(--grain), var(--cream);
   color: var(--coffee);
   font: 400 1rem/1.5 var(--body);
   overflow-x: clip;
@@ -49,6 +51,23 @@ a { color: inherit; text-underline-offset: 0.2em; }
   justify-content: space-between;
   padding: clamp(0.75rem, 2vw, 1.25rem) var(--pad);
 }
+/* Phones: cream header so falling crumbs pass behind the logo, not over it.
+   The fade below it lets them disappear gradually instead of at a hard line. */
+@media (max-width: 760px) {
+  /* One background layer, with the same grain as the page, that reaches 18px below
+     the header and fades out there (the mask makes its last 18px see-through). */
+  .site-header::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -18px 0;
+    z-index: -1; /* behind the logo and button */
+    background: var(--grain), var(--cream);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+    pointer-events: none;
+  }
+}
+
 .wordmark {
   font-family: var(--display);
   font-size: clamp(1.25rem, 2vw, 1.6rem);
