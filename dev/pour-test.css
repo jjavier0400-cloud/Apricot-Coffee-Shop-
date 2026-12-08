@@ -1,0 +1,66 @@
+/* Pour test page (dev only). Default = finished state (also what reduced-motion users see). */
+
+.pour {
+  position: relative;
+  height: 100svh;
+  min-height: 560px;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: clamp(1rem, 4svh, 3rem);
+}
+
+/* Stand-in headline: brown on top, terracotta rising from the bottom (here fixed at 45%).
+   Same layout as scene 1: headline first, the stack overlaps only the bottom of the letters,
+   so the stream falls in front of them. */
+.pour__title {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: min(29vw, 38svh);
+  line-height: 0.82;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--coffee);
+  background: linear-gradient(to top, var(--terra) 45%, var(--coffee) 45%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.pour__stack {
+  position: relative;
+  z-index: 2;
+  height: min(58svh, 104vw);
+  aspect-ratio: 1000 / 1120;
+  margin-top: calc(min(29vw, 38svh) * -0.3);
+  flex-shrink: 0;
+}
+.pour__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible; /* the stream reaches up above the stack */
+}
+
+.pour__note {
+  position: absolute;
+  z-index: 3;
+  left: var(--pad);
+  bottom: 1rem;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--coffee-soft);
+}
+
+.pour-after {
+  min-height: 70svh;
+  display: grid;
+  place-items: center;
+  background: var(--cream-deep);
+  color: var(--coffee-soft);
+}

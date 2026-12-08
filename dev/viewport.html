@@ -10,20 +10,22 @@
 </style>
 </head>
 <body>
-<div id="wrap"><iframe id="f" src="/"></iframe></div>
+<div id="wrap"><iframe id="f"></iframe></div>
 <script>
   // Usage: /dev/viewport.html?w=390&h=844
   // The iframe is its own viewport, so the site sees exactly w x h (media queries, ScrollTrigger, svh).
   const q = new URLSearchParams(location.search);
   const w = +q.get("w") || 390, h = +q.get("h") || 844;
+  const page = q.get("page") || "/"; // e.g. &page=/dev/pour-test.html
   const f = document.getElementById("f"), wrap = document.getElementById("wrap");
   f.width = w; f.height = h;
   const fit = () => { const s = Math.min(1, innerWidth / w, innerHeight / h); wrap.style.transform = `scale(${s})`; };
   fit(); addEventListener("resize", fit);
   // ?rm=1 simulates prefers-reduced-motion: reduce by overriding matchMedia inside the frame
   // before the site's scripts run (Chrome tools here can't toggle the OS setting).
+  if (q.get("rm") !== "1") f.src = page;
   if (q.get("rm") === "1") {
-    fetch("/").then((r) => r.text()).then((html) => {
+    fetch(page).then((r) => r.text()).then((html) => {
       const fake = `<base href="${location.origin}/"><script>
         const real = window.matchMedia.bind(window);
         window.matchMedia = (m) => /prefers-reduced-motion/.test(m)

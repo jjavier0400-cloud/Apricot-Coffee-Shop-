@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pour test (dev only)</title>
+  <link rel="stylesheet" href="/src/styles/base.css" />
+  <link rel="stylesheet" href="/dev/pour-test.css" />
+</head>
+<body>
+  <main>
+    <!-- Test of scene 2 (Pour): only the stream, the pool and the syrup reveal.
+         The headline is a static stand-in so we can check the stream stays visible in front of both colours. -->
+    <section class="pour" aria-labelledby="pour-title">
+      <h2 id="pour-title" class="pour__title">Pour</h2>
+
+      <div class="pour__stack">
+        <!-- One SVG, 1000 x 1120 units = the stack pictures' own pixels, so every position below
+             is measured straight from the photo. "overflow: visible" lets the stream reach above it. -->
+        <svg class="pour__svg" viewBox="0 0 1000 1120" role="img"
+             aria-label="Golden syrup pouring onto a stack of three pistachio baklava pieces and running down their sides.">
+          <defs>
+            <!-- Soft edges for the reveal masks -->
+            <filter id="soft-wide" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="28" /></filter>
+            <filter id="soft-thin" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="5" /></filter>
+
+            <!-- Where the syrup photo shows through. White = syrup photo, black = no-syrup photo.
+                 The finished (fully revealed) sizes are written here; the script animates them from zero. -->
+            <mask id="syrup-mask" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1400" height="1520">
+              <g filter="url(#soft-wide)">
+                <ellipse class="js-coat" cx="600" cy="150" rx="560" ry="290" fill="#fff" />
+              </g>
+              <g filter="url(#soft-thin)" fill="#fff">
+                <!-- One strip per drip: it grows downward, so the drip "runs" -->
+                <rect class="js-drip" data-x="278" data-top="285" data-bottom="550" x="250" y="285" width="56" height="265" rx="28" />
+                <rect class="js-drip" data-x="472" data-top="280" data-bottom="530" x="444" y="280" width="56" height="250" rx="28" />
+                <rect class="js-drip" data-x="668" data-top="290" data-bottom="530" x="640" y="290" width="56" height="240" rx="28" />
+                <rect class="js-drip" data-x="900" data-top="100" data-bottom="490" x="855" y="100" width="90" height="390" rx="40" />
+              </g>
+            </mask>
+
+            <!-- Stream colour across its width: darker amber edges, pale see-through gold middle -->
+            <linearGradient id="stream-fill" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="#6e3c0c" stop-opacity="0.92" />
+              <stop offset="0.25" stop-color="#e2b266" stop-opacity="0.6" />
+              <stop offset="0.5" stop-color="#fbe8bd" stop-opacity="0.62" />
+              <stop offset="0.75" stop-color="#ddaa5c" stop-opacity="0.6" />
+              <stop offset="1" stop-color="#683809" stop-opacity="0.94" />
+            </linearGradient>
+            <!-- Little pool where the stream lands: clear in the middle, darker rim -->
+            <radialGradient id="pool-fill" cx="0.42" cy="0.4" r="0.6">
+              <stop offset="0" stop-color="#fff6dc" stop-opacity="0.75" />
+              <stop offset="0.35" stop-color="#e8b765" stop-opacity="0.45" />
+              <stop offset="0.85" stop-color="#a5621c" stop-opacity="0.55" />
+              <stop offset="1" stop-color="#7d4510" stop-opacity="0" />
+            </radialGradient>
+            <!-- Bead at the head of a running drip -->
+            <radialGradient id="bead-fill" cx="0.38" cy="0.35" r="0.65">
+              <stop offset="0" stop-color="#fffaf0" stop-opacity="0.95" />
+              <stop offset="0.4" stop-color="#e2ad5a" stop-opacity="0.6" />
+              <stop offset="1" stop-color="#8a4f14" stop-opacity="0.85" />
+            </radialGradient>
+
+            <!-- Shows only the part of the stream that has fallen so far -->
+            <clipPath id="stream-clip"><rect class="js-stream-clip" x="0" y="-4000" width="1000" height="4160" /></clipPath>
+          </defs>
+
+          <image href="/img/pour/stack-dry-1000.webp" width="1000" height="1120" />
+          <image href="/img/pour/stack-syrup-1000.webp" width="1000" height="1120" mask="url(#syrup-mask)" />
+
+          <!-- Moving beads at the drip heads (hidden once a drip has finished running) -->
+          <g class="js-beads" fill="url(#bead-fill)"></g>
+
+          <!-- The stream: shape and highlight are drawn by the script (uneven width) -->
+          <g clip-path="url(#stream-clip)">
+            <path class="js-stream" fill="url(#stream-fill)" stroke="rgba(60, 30, 6, 0.7)" stroke-width="1.6" />
+            <path class="js-stream-hl" fill="none" stroke="rgba(255, 252, 240, 0.95)" stroke-width="3"
+                  stroke-linecap="round" stroke-dasharray="140 40 60 90" />
+          </g>
+          <ellipse class="js-head" cx="600" cy="150" rx="0" ry="0" fill="url(#stream-fill)" />
+          <ellipse class="js-pool" cx="600" cy="152" rx="62" ry="17" fill="url(#pool-fill)" />
+        </svg>
+      </div>
+
+      <p class="pour__note">Test page: stream + syrup reveal only. Scroll down.</p>
+    </section>
+    <section class="pour-after"><p>End of test. Scroll back up to check it reverses.</p></section>
+  </main>
+  <script type="module" src="/dev/pour-test.js"></script>
+</body>
+</html>
