@@ -261,6 +261,22 @@ export function initStage() {
   // Then keeps drifting gently while the syrup pours, so nothing ever stands still.
   tl.fromTo(pourTitle, { y: 0 }, { y: -24, duration: 0.33 }, 0.67);
 
+  // When the pin ends and the hero scrolls away, POUR would slide up under the fixed
+  // Apricot logo (same dark colour, so the logo would be lost). It fades out over the 48
+  // pixels around the end of the pin instead (from 24 px before to 24 px after), so it is
+  // gone by the time it reaches the logo. Scrolling back brings it back.
+  gsap.to(pourTitle, {
+    autoAlpha: 0,
+    ease: "none",
+    scrollTrigger: {
+      trigger: section,
+      start: () => `top+=${PIN_LENGTH * window.innerHeight - 24} top`,
+      end: "+=48",
+      scrub: true,
+      invalidateOnRefresh: true,
+    },
+  });
+
   window.addEventListener("resize", draw);
   startGrain(section.querySelector(".stage__start .stage__grain"), pin);
 }
