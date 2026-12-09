@@ -6,52 +6,71 @@
   <title>Apricot · Morristown (practice concept)</title>
   <meta name="description" content="Practice concept for Apricot, a Turkish sweets, dried fruit, nut and coffee shop at 166 South St, Morristown, NJ." />
   <link rel="preload" href="/fonts/shrikhand-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" as="image" href="/img/tray-v2-900.webp" imagesrcset="/img/tray-v2-900.webp 900w, /img/tray-v2-1600.webp 1600w" imagesizes="(max-width: 700px) 94vw, 56vw" />
+  <link rel="preload" as="image" href="/frames/pour-1920/f000.webp" imagesrcset="/frames/pour-960/f000.webp 960w, /frames/pour-1920/f000.webp 1920w" imagesizes="(max-aspect-ratio: 6/5) 180vw, 100vw" />
   <link rel="stylesheet" href="/src/styles/base.css" />
-  <link rel="stylesheet" href="/src/styles/layer.css" />
+  <link rel="stylesheet" href="/src/styles/stage.css" />
 </head>
 <body>
+  <!-- Outside the smooth-scroll wrapper so it stays fixed. -->
   <header class="site-header">
     <a class="wordmark" href="#top">Apricot</a>
     <a class="pill pill--small" href="tel:+19732061158">Call (973) 206-1158</a>
   </header>
 
-  <main id="top">
-    <!-- Scene 1: Layer -->
-    <section class="scene layer" aria-labelledby="layer-title">
-      <div class="layer__stage">
-        <h1 id="layer-title" class="layer__title">Layer</h1>
+  <div id="smooth-wrapper">
+    <div id="smooth-content">
+      <main id="top">
+        <!-- Scenes 1 + 2: Layer → Pour, one continuous pinned video -->
+        <section class="stage" aria-labelledby="layer-title">
+          <div class="stage__pin">
+            <div class="stage__start">
+            <img
+              class="stage__media stage__poster"
+              src="/frames/pour-1920/f000.webp"
+              srcset="/frames/pour-960/f000.webp 960w, /frames/pour-1920/f000.webp 1920w"
+              sizes="(max-aspect-ratio: 6/5) 180vw, 100vw"
+              width="1920" height="1080"
+              alt="A round copper tray of diamond-cut pistachio baklava, topped with crushed pistachio."
+              fetchpriority="high"
+            />
+            <canvas class="stage__canvas" aria-hidden="true"></canvas>
 
-        <div class="layer__tray">
-          <img
-            class="layer__tray-img"
-            src="/img/tray-v2-900.webp"
-            srcset="/img/tray-v2-900.webp 900w, /img/tray-v2-1600.webp 1600w"
-            sizes="(max-width: 700px) 94vw, 56vw"
-            width="1600" height="1100"
-            alt="A round copper tray of diamond-cut pistachio baklava, topped with crushed pistachio."
-            fetchpriority="high"
-          />
-          <div class="layer__pistachios" aria-hidden="true"></div>
-        </div>
+            <h1 id="layer-title" class="stage__title stage__title--layer">Layer</h1>
 
-        <div class="layer__copy">
-          <p>Baklava, Turkish delight, dried fruit, nuts and coffee, on South Street in Morristown.</p>
-          <div class="cta">
-            <a class="pill" href="https://www.google.com/maps/search/?api=1&amp;query=166+South+St+Morristown+NJ+07960" target="_blank" rel="noopener">Get directions</a>
-            <a class="circle-btn" href="#next" aria-label="Scroll to the next scene">
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </a>
+            <div class="stage__copy">
+              <p>Baklava, Turkish delight, dried fruit, nuts and coffee, on South Street in Morristown.</p>
+              <div class="cta">
+                <a class="pill" href="https://www.google.com/maps/search/?api=1&amp;query=166+South+St+Morristown+NJ+07960" target="_blank" rel="noopener">Get directions</a>
+                <a class="circle-btn" href="#next" aria-label="Scroll to the next scene">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+              </div>
+            </div>
+            </div>
+
+            <!-- Still layout: its own panel. With motion: an overlay holding the POUR headline. -->
+            <div class="stage__end">
+              <img
+                class="stage__media"
+                src="/frames/pour-960/f146.webp"
+                srcset="/frames/pour-960/f146.webp 960w, /frames/pour-1920/f146.webp 1920w"
+                sizes="(max-aspect-ratio: 6/5) 180vw, 100vw"
+                width="1920" height="1080"
+                loading="lazy"
+                alt="Golden syrup pouring onto a corner of the baklava tray."
+              />
+              <h2 class="stage__title stage__title--pour">Pour</h2>
+            </div>
           </div>
-        </div>
-      </div>
-    </section>
+        </section>
 
-    <!-- Temporary: scene 2 is not built yet -->
-    <section id="next" class="placeholder">
-      <p>Scene 2 (Pour) is not built yet.</p>
-    </section>
-  </main>
+        <!-- Temporary: scene 3 is not built yet -->
+        <section id="next" class="placeholder">
+          <p>Scene 3 (Sip) is not built yet.</p>
+        </section>
+      </main>
+    </div>
+  </div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

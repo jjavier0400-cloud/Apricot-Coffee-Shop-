@@ -1,0 +1,119 @@
+/* Continuous stage: LAYER → POUR, one pinned video drawn on a canvas.
+   Default (no JS or reduced motion): two still panels stacked, start frame then end frame.
+   With motion (html.js-motion, set by stage.js): one pinned screen, the end panel becomes
+   an overlay that only carries the POUR headline. */
+
+.stage { position: relative; }
+
+.stage__start,
+.stage__end {
+  position: relative;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+  background: #ede6d3; /* the video's own cream, so its edges never show */
+}
+
+/* The first picture (and the end picture in the still layout).
+   Same placement rule as videoRect() in stage.js. */
+.stage__media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (max-aspect-ratio: 6/5) {
+  .stage__media {
+    inset: auto;
+    left: 50%;
+    top: 56%;
+    width: min(180vw, 100svh * 16 / 9);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    transform: translate(-50%, -50%);
+  }
+}
+
+.stage__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+
+/* Headlines: drawn by the page over the video, in the cream space the video leaves free. */
+.stage__title {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 0.82;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--coffee);
+  white-space: nowrap;
+}
+/* LAYER: centred above the tray (the start frame keeps its top 29% empty). */
+.stage__title--layer {
+  left: 50%;
+  top: clamp(4.5rem, 8.5svh, 6rem);
+  transform: translateX(-50%);
+  font-size: min(20vw, 24svh);
+}
+/* POUR: top left, beside the syrup stream (the end frame keeps its top band empty). */
+.stage__title--pour {
+  left: var(--pad);
+  top: clamp(5rem, 10svh, 6rem); /* clear of the Apricot wordmark */
+  font-size: min(12vw, 15svh);
+}
+.stage__title .ch { display: inline-block; }
+
+/* Intro text + buttons: bottom left on wide screens. */
+.stage__copy {
+  position: absolute;
+  z-index: 3;
+  left: var(--pad);
+  bottom: clamp(1.5rem, 6svh, 4rem);
+  width: min(19vw, 18rem);
+}
+.stage__copy p {
+  margin: 0 0 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--coffee-soft);
+}
+
+@media (max-width: 760px) {
+  .stage__title--layer { font-size: 25vw; top: 6.5rem; }
+  .stage__title--pour { font-size: 25vw; top: 6.5rem; left: 50%; transform: translateX(-50%); }
+  .stage__copy {
+    left: 50%;
+    bottom: 1.25rem;
+    width: calc(100% - 2 * var(--pad));
+    max-width: 22rem;
+    transform: translateX(-50%);
+    text-align: center;
+  }
+  .stage__copy p { margin-bottom: 0.9rem; font-size: 0.9rem; line-height: 1.45; }
+  .stage__copy .cta { justify-content: center; }
+}
+
+/* ── With motion ─────────────────────────────────────────────────────────── */
+.js-motion .stage__pin { height: 100svh; min-height: 560px; overflow: hidden; }
+.js-motion .stage__start { height: 100%; min-height: 0; }
+.js-motion .stage__canvas { display: block; }
+.js-motion .stage__poster.is-hidden { visibility: hidden; }
+/* The end panel sits on top of the pinned screen and only shows its headline. */
+.js-motion .stage__end {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+  background: none;
+  pointer-events: none;
+}
+.js-motion .stage__end .stage__media { display: none; }
+.js-motion .stage__title--pour .ch { visibility: hidden; } /* until the timeline brings them in */

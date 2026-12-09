@@ -1,3 +1,3 @@
-import { initLayer } from "./scenes/layer.js";
+import { initStage } from "./scenes/stage.js";
 
-initLayer();
+initStage();
