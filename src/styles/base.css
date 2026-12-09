@@ -114,6 +114,11 @@ a { color: inherit; text-underline-offset: 0.2em; }
   place-items: center;
   /* Starts in the stage's own cream and deepens over a short distance, so there is
      no hard line where the pinned hero ends. */
-  background: var(--grain), linear-gradient(var(--stage-cream), var(--cream-deep) 8rem);
+  /* Top layer: plain stage cream at the very top, fading out over 6rem, so the paper grain
+     (which darkens slightly) only comes in gradually below the edge. */
+  background:
+    linear-gradient(var(--stage-cream), rgba(240, 231, 214, 0) 6rem),
+    var(--grain),
+    linear-gradient(var(--stage-cream), var(--cream-deep) 8rem);
   color: var(--coffee-soft);
 }

@@ -56,20 +56,18 @@
   -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
   mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
 }
-/* Phones: a cream band rising from the bottom, faded in by stage.js during the pour so the
-   intro text and buttons stay readable over the tray. Hidden everywhere else. */
-.stage__scrim { display: none; }
-@media (max-width: 768px) {
-  .js-motion .stage__scrim {
-    display: block;
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 30%;
-    z-index: 1;
-    pointer-events: none;
-    visibility: hidden;
-    background: linear-gradient(rgba(240, 231, 214, 0), rgba(240, 231, 214, 0.8) 40%, var(--stage-cream) 65%);
-  }
+/* A soft cream fade along the bottom edge, faded in by stage.js during the push-in. It ends
+   in exactly the cream the next section starts with, so there is no line where they meet. */
+.stage__foot { display: none; }
+.js-motion .stage__foot {
+  display: block;
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 14%;
+  z-index: 1;
+  pointer-events: none;
+  visibility: hidden;
+  background: linear-gradient(rgba(240, 231, 214, 0), rgba(240, 231, 214, 0.6) 45%, var(--stage-cream) 90%);
 }
 /* Film grain. Static (the page's paper grain) until stage.js animates it at 12 fps. */
 .stage__grain {
