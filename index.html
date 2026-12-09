@@ -6,7 +6,7 @@
   <title>Apricot · Morristown (practice concept)</title>
   <meta name="description" content="Practice concept for Apricot, a Turkish sweets, dried fruit, nut and coffee shop at 166 South St, Morristown, NJ." />
   <link rel="preload" href="/fonts/shrikhand-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" as="image" href="/frames/pour-1920/f000.webp" imagesrcset="/frames/pour-960/f000.webp 960w, /frames/pour-1920/f000.webp 1920w" imagesizes="(max-aspect-ratio: 6/5) 180vw, 100vw" />
+  <link rel="preload" as="image" href="/img/hero-photo-2880.webp" imagesrcset="/img/hero-photo-1440.webp 1440w, /img/hero-photo-2880.webp 2880w" imagesizes="(max-aspect-ratio: 6/5) 180vw, 100vw" fetchpriority="high" />
   <link rel="stylesheet" href="/src/styles/base.css" />
   <link rel="stylesheet" href="/src/styles/stage.css" />
 </head>
@@ -26,14 +26,16 @@
             <div class="stage__start">
             <img
               class="stage__media stage__poster"
-              src="/frames/pour-1920/f000.webp"
-              srcset="/frames/pour-960/f000.webp 960w, /frames/pour-1920/f000.webp 1920w"
+              src="/img/hero-photo-2880.webp"
+              srcset="/img/hero-photo-1440.webp 1440w, /img/hero-photo-2880.webp 2880w"
               sizes="(max-aspect-ratio: 6/5) 180vw, 100vw"
-              width="1920" height="1080"
+              width="2880" height="1620"
               alt="A round copper tray of diamond-cut pistachio baklava, topped with crushed pistachio."
               fetchpriority="high"
             />
             <canvas class="stage__canvas" aria-hidden="true"></canvas>
+            <div class="stage__vignette" aria-hidden="true"></div>
+            <div class="stage__grain" aria-hidden="true"></div>
 
             <h1 id="layer-title" class="stage__title stage__title--layer">Layer</h1>
 
@@ -59,6 +61,8 @@
                 loading="lazy"
                 alt="Golden syrup pouring onto a corner of the baklava tray."
               />
+              <div class="stage__vignette" aria-hidden="true"></div>
+              <div class="stage__grain" aria-hidden="true"></div>
               <h2 class="stage__title stage__title--pour">Pour</h2>
             </div>
           </div>

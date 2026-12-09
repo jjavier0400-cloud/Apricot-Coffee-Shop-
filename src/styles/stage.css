@@ -21,6 +21,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  max-width: none; /* base.css caps images at the screen width; this one is meant to be wider on phones */
   object-fit: cover;
 }
 @media (max-aspect-ratio: 6/5) {
@@ -32,7 +33,34 @@
     height: auto;
     aspect-ratio: 16 / 9;
     transform: translate(-50%, -50%);
+    /* Soft top and bottom edges, the same fade the canvas draws (8% of the picture). */
+    -webkit-mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
   }
+}
+
+/* Cinematic finish, over the photo and the video alike (the colour grade is baked
+   into the image files; see SOURCES.md). */
+.stage__vignette,
+.stage__grain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+/* Soft vignette on the sides only: it fades out toward the top and bottom edges,
+   so the cream still matches the page where the stage meets the next section. */
+.stage__vignette {
+  background: radial-gradient(ellipse 80% 90% at 50% 55%, rgba(60, 30, 10, 0) 55%, rgba(60, 30, 10, 0.16) 100%);
+  mix-blend-mode: multiply;
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+}
+/* Film grain. Static (the page's paper grain) until stage.js animates it at 12 fps. */
+.stage__grain {
+  background-image: var(--grain);
+  mix-blend-mode: overlay;
+  opacity: 0.09;
 }
 
 .stage__canvas {
@@ -105,7 +133,7 @@
 .js-motion .stage__pin { height: 100svh; min-height: 560px; overflow: hidden; }
 .js-motion .stage__start { height: 100%; min-height: 0; }
 .js-motion .stage__canvas { display: block; }
-.js-motion .stage__poster.is-hidden { visibility: hidden; }
+.js-motion .stage__canvas { visibility: hidden; } /* faded in by the timeline */
 /* The end panel sits on top of the pinned screen and only shows its headline. */
 .js-motion .stage__end {
   position: absolute;
@@ -115,5 +143,7 @@
   background: none;
   pointer-events: none;
 }
-.js-motion .stage__end .stage__media { display: none; }
+.js-motion .stage__end .stage__media,
+.js-motion .stage__end .stage__vignette,
+.js-motion .stage__end .stage__grain { display: none; }
 .js-motion .stage__title--pour .ch { visibility: hidden; } /* until the timeline brings them in */

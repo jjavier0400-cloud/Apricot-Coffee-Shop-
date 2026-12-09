@@ -9,6 +9,11 @@ gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
 const PIN_LENGTH = 4;
 // Share of the pinned scroll that the camera push-in gets (the pour gets the rest).
 const PUSH_SHARE = 0.65;
+// The page opens on the high-res photo; it crossfades into the video over this share
+// of the pin. The video holds on its first frame meanwhile, so the two never drift apart.
+const FADE_SHARE = 0.04;
+// Film grain: how many times a second the grain changes.
+const GRAIN_FPS = 12;
 // ───────────────────────────────────────────────────────────────────────────
 
 // The clip, cleaned up: 147 frames (the repeated ones were removed).
@@ -29,7 +34,8 @@ for (let k = 1; k < FRAME_COUNT; k++) pos[k] = pos[k - 1] + (LONG_STEPS.has(k) ?
 // Scroll progress (0..1) → frame number.
 function frameAt(p) {
   let a, b, t;
-  if (p <= PUSH_SHARE) { a = 0; b = PUSH_END; t = p / PUSH_SHARE; }
+  if (p <= FADE_SHARE) return 0;
+  if (p <= PUSH_SHARE) { a = 0; b = PUSH_END; t = (p - FADE_SHARE) / (PUSH_SHARE - FADE_SHARE); }
   else { a = PUSH_END; b = FRAME_COUNT - 1; t = (p - PUSH_SHARE) / (1 - PUSH_SHARE); }
   const target = pos[a] + t * (pos[b] - pos[a]);
   let k = a;
@@ -69,7 +75,6 @@ export function initStage() {
   const section = document.querySelector(".stage");
   const pin = section.querySelector(".stage__pin");
   const canvas = section.querySelector(".stage__canvas");
-  const poster = section.querySelector(".stage__poster");
   const ctx = canvas.getContext("2d");
 
   // Phones get the 960-wide frames, everything else the 1920-wide ones.
@@ -102,7 +107,9 @@ export function initStage() {
     if (!f) return;
     const vw = canvas.clientWidth, vh = canvas.clientHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (canvas.width !== Math.round(vw * dpr)) { canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr); }
+    // Resize the drawing surface when either the width or the height changed.
+    const cw = Math.round(vw * dpr), ch = Math.round(vh * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const r = videoRect(vw, vh);
     ctx.fillStyle = f.bg.solid;
@@ -134,8 +141,8 @@ export function initStage() {
     }).catch(() => {});
   }
 
-  // 1) The first frame straight away (it is the same picture as the poster), then hide the poster.
-  load(0).then(() => { draw(); poster.classList.add("is-hidden"); });
+  // 1) The first frame straight away. The photo stays underneath; the canvas fades in over it.
+  load(0).then(draw);
 
   // 2) The rest after the page has loaded: a rough pass first (every 16th frame, then
   //    every 8th ...) so any scroll position has a close frame early, then fill the gaps.
@@ -183,8 +190,15 @@ export function initStage() {
     },
   }, 0);
 
+  // Photo → video crossfade at the very start.
+  tl.fromTo(canvas, { autoAlpha: 0 }, { autoAlpha: 1, duration: FADE_SHARE }, 0);
+
   // LAYER and the intro text drift up and fade while the camera pushes in.
   tl.to(copy, { autoAlpha: 0, y: -30, duration: 0.18, ease: "power1.in" }, 0.02);
+  // Phones: the intro text and buttons come back into the empty space under the pour.
+  if (window.matchMedia("(max-width: 760px)").matches) {
+    tl.fromTo(copy, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.1, ease: "power2.out", immediateRender: false }, 0.72);
+  }
   tl.to(layerTitle, { yPercent: -60, autoAlpha: 0, duration: 0.42, ease: "power1.in" }, 0.04);
 
   // POUR rises in letter by letter as the first drip appears (around 0.70).
@@ -195,4 +209,37 @@ export function initStage() {
   tl.fromTo(pourTitle, { y: 0 }, { y: -24, duration: 0.33 }, 0.67);
 
   window.addEventListener("resize", draw);
+  startGrain(section.querySelector(".stage__start .stage__grain"), pin);
+}
+
+// Animated film grain: a few random noise tiles, swapped and shifted GRAIN_FPS times a
+// second, so no pattern ever holds still long enough to be seen. Runs only while on screen.
+function startGrain(el, watch) {
+  const SIZE = 160, TILES = 6;
+  const tiles = Array.from({ length: TILES }, () => {
+    const c = document.createElement("canvas");
+    c.width = c.height = SIZE;
+    const g = c.getContext("2d");
+    const data = g.createImageData(SIZE, SIZE);
+    for (let i = 0; i < data.data.length; i += 4) {
+      // Sum of three randoms: soft bell-shaped grain around mid-grey.
+      const v = ((Math.random() + Math.random() + Math.random()) / 3) * 255;
+      data.data[i] = data.data[i + 1] = data.data[i + 2] = v;
+      data.data[i + 3] = 255;
+    }
+    g.putImageData(data, 0, 0);
+    return `url(${c.toDataURL()})`;
+  });
+  let visible = false, last = 0, n = 0;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(watch);
+  const tick = (t) => {
+    if (visible && t - last > 1000 / GRAIN_FPS) {
+      last = t;
+      n = (n + 1 + Math.floor(Math.random() * (TILES - 1))) % TILES; // never the same tile twice
+      el.style.backgroundImage = tiles[n];
+      el.style.backgroundPosition = `${Math.floor(Math.random() * SIZE)}px ${Math.floor(Math.random() * SIZE)}px`;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
