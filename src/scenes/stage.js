@@ -14,6 +14,13 @@ const PUSH_SHARE = 0.65;
 const FADE_SHARE = 0.04;
 // Film grain: how many times a second the grain changes.
 const GRAIN_FPS = 12;
+// Phones and other tall screens: by this point of the pin the video has grown from the
+// opening layout to fill the whole screen (so its soft edges are off-screen).
+const PHONE_ZOOM_END = 0.25;
+// Screens this wide or narrower count as phones (smaller frames, copy returns at the end).
+const PHONE_MAX = 768;
+// How many frames load right away, before the rest of the page has finished.
+const FIRST_BATCH = 20;
 // ───────────────────────────────────────────────────────────────────────────
 
 // The clip, cleaned up: 147 frames (the repeated ones were removed).
@@ -45,18 +52,32 @@ function frameAt(p) {
   return k;
 }
 
-// Where the 16:9 video sits on the screen. Wide screens: fill the screen (cover).
-// Tall phone screens: 1.8x the screen width, centred a bit below the middle, so the
-// tray still fills the width. The same rule is copied in stage.css for the first picture.
-function videoRect(vw, vh) {
-  if (vw / vh >= 1.2) {
-    const s = Math.max(vw / 1920, vh / 1080);
-    const w = 1920 * s, h = 1080 * s;
-    return { x: (vw - w) / 2, y: (vh - h) / 2, w, h, feather: false };
-  }
-  const w = Math.min(vw * 1.8, (vh * 16) / 9);
-  const h = (w * 9) / 16;
-  return { x: (vw - w) / 2, y: vh * 0.56 - h / 2, w, h, feather: true };
+// Fill the screen with the 16:9 video (cover), centred.
+function coverRect(vw, vh) {
+  const s = Math.max(vw / 1920, vh / 1080);
+  const w = 1920 * s, h = 1080 * s;
+  return { x: (vw - w) / 2, y: (vh - h) / 2, w, h };
+}
+
+// How far (0..1) a tall screen has grown from the opening layout to full screen.
+function phoneZoom(p) {
+  const t = Math.min(1, Math.max(0, (p - FADE_SHARE) / (PHONE_ZOOM_END - FADE_SHARE)));
+  return t * t * (3 - 2 * t); // ease in and out
+}
+
+// Where the 16:9 video sits on the screen.
+// Wide screens: always fill the screen (cover).
+// Tall screens (phones): it opens at 1.8x the screen width, centred a bit below the middle,
+// exactly like the first photo (the same rule is in stage.css). During the push-in it grows
+// smoothly to fill the whole screen, so the tray is full-bleed and the syrup falls from
+// the very top of the screen. `fade` is how strongly its top and bottom edges are softened.
+function videoRect(vw, vh, k) {
+  if (vw / vh >= 1.2) return { ...coverRect(vw, vh), fade: 0 };
+  const w0 = Math.min(vw * 1.8, (vh * 16) / 9), h0 = (w0 * 9) / 16;
+  const a = { x: (vw - w0) / 2, y: vh * 0.56 - h0 / 2, w: w0, h: h0 };
+  const b = coverRect(vw, vh);
+  const mix = (u, v) => u + (v - u) * k;
+  return { x: mix(a.x, b.x), y: mix(a.y, b.y), w: mix(a.w, b.w), h: mix(a.h, b.h), fade: 1 - k };
 }
 
 export function initStage() {
@@ -78,9 +99,12 @@ export function initStage() {
   const ctx = canvas.getContext("2d");
 
   // Phones get the 960-wide frames, everything else the 1920-wide ones.
-  const set = window.innerWidth <= 760 ? 960 : 1920;
+  const set = window.innerWidth <= PHONE_MAX ? 960 : 1920;
   const frames = new Array(FRAME_COUNT).fill(null); // { img, bg } once a frame is ready
-  let current = 0;
+  let current = 0; // the frame the scroll position asks for
+  let zoom = 0; // phones: how far the video has grown to full screen
+  // Test hook (only with ?debug in the address): which frame was asked for and which was drawn.
+  const debug = /[?&]debug\b/.test(location.search) ? (window.__stage = { want: 0, drawn: -1, blank: 0 }) : null;
 
   // The cream colour in this frame's top-right corner, so the canvas edges blend in.
   const probe = document.createElement("canvas");
@@ -96,29 +120,33 @@ export function initStage() {
   // Nearest frame to i that has finished loading (so a fast scroll never shows a blank).
   function nearestReady(i) {
     for (let d = 0; d < FRAME_COUNT; d++) {
-      if (frames[i - d]) return frames[i - d];
-      if (frames[i + d]) return frames[i + d];
+      if (frames[i - d]) return i - d;
+      if (frames[i + d]) return i + d;
     }
-    return null;
+    return -1;
   }
 
   function draw() {
-    const f = nearestReady(current);
-    if (!f) return;
+    const n = nearestReady(current);
+    if (debug) { debug.want = current; debug.drawn = n; if (n < 0) debug.blank++; }
+    // Nothing loaded yet: the canvas stays clear and the photo underneath shows.
+    if (n < 0) return;
+    const f = frames[n];
     const vw = canvas.clientWidth, vh = canvas.clientHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     // Resize the drawing surface when either the width or the height changed.
     const cw = Math.round(vw * dpr), ch = Math.round(vh * dpr);
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const r = videoRect(vw, vh);
+    const r = videoRect(vw, vh, zoom);
     ctx.fillStyle = f.bg.solid;
     ctx.fillRect(0, 0, vw, vh);
     ctx.drawImage(f.img, r.x, r.y, r.w, r.h);
-    if (r.feather) {
-      // Soften the top and bottom edges of the video into the background.
+    if (r.fade > 0) {
+      // Soften the top and bottom edges of the video into the background. The soft band
+      // shrinks to nothing as the video grows to full screen (its edges are then off-screen).
       // (Fade to the same cream at 0% opacity: plain "transparent" would fade through grey.)
-      const band = r.h * 0.08;
+      const band = r.h * 0.08 * r.fade;
       const top = ctx.createLinearGradient(0, r.y, 0, r.y + band);
       top.addColorStop(0, f.bg.solid); top.addColorStop(1, f.bg.clear);
       ctx.fillStyle = top; ctx.fillRect(0, r.y - 1, vw, band + 1);
@@ -141,25 +169,29 @@ export function initStage() {
     }).catch(() => {});
   }
 
-  // 1) The first frame straight away. The photo stays underneath; the canvas fades in over it.
-  load(0).then(draw);
-
-  // 2) The rest after the page has loaded: a rough pass first (every 16th frame, then
-  //    every 8th ...) so any scroll position has a close frame early, then fill the gaps.
-  function loadRest() {
-    const order = [];
-    for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < FRAME_COUNT; i += step) if (!order.includes(i)) order.push(i);
-    order.push(FRAME_COUNT - 1);
-    let next = 0;
-    const worker = () => (next < order.length ? load(order[next++]).then(worker) : null);
-    for (let n = 0; n < 6; n++) worker(); // 6 downloads at a time
-  }
-  if (document.readyState === "complete") loadRest();
-  else window.addEventListener("load", loadRest, { once: true });
+  // One download queue, in this order:
+  // 1) frame 0, then the first FIRST_BATCH frames, so the start of the push-in is ready at once;
+  // 2) the rest as a rough pass first (every 16th frame, then every 8th ...) so any scroll
+  //    position soon has a close frame, then the gaps. Until a frame arrives, the nearest
+  //    loaded one is drawn in its place.
+  const order = [];
+  for (let i = 0; i < FIRST_BATCH; i++) order.push(i);
+  for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < FRAME_COUNT; i += step) if (!order.includes(i)) order.push(i);
+  if (!order.includes(FRAME_COUNT - 1)) order.push(FRAME_COUNT - 1);
+  let next = 0;
+  const worker = () => (next < order.length ? load(order[next++]).then(worker) : null);
+  // Start right away, but only 3 at a time while the photo is still downloading (it comes
+  // first); 3 more once it has arrived.
+  for (let n = 0; n < 3; n++) worker();
+  const poster = section.querySelector(".stage__poster");
+  const more = () => { for (let n = 0; n < 3; n++) worker(); };
+  if (!poster || poster.complete) more();
+  else { poster.addEventListener("load", more, { once: true }); poster.addEventListener("error", more, { once: true }); }
 
   // ── Headlines ────────────────────────────────────────────────────────────
   const layerTitle = section.querySelector(".stage__title--layer");
   const copy = section.querySelector(".stage__copy");
+  const scrim = section.querySelector(".stage__scrim");
   const pourTitle = section.querySelector(".stage__title--pour");
   // Split POUR into letters so they can rise one after another.
   const word = pourTitle.textContent;
@@ -186,7 +218,8 @@ export function initStage() {
     p: 1, duration: 1,
     onUpdate: () => {
       const i = frameAt(play.p);
-      if (i !== current) { current = i; draw(); }
+      const z = phoneZoom(play.p);
+      if (i !== current || z !== zoom) { current = i; zoom = z; draw(); }
     },
   }, 0);
 
@@ -195,8 +228,10 @@ export function initStage() {
 
   // LAYER and the intro text drift up and fade while the camera pushes in.
   tl.to(copy, { autoAlpha: 0, y: -30, duration: 0.18, ease: "power1.in" }, 0.02);
-  // Phones: the intro text and buttons come back into the empty space under the pour.
-  if (window.matchMedia("(max-width: 760px)").matches) {
+  // Phones: the intro text and buttons come back at the bottom during the pour, on a soft
+  // cream band so they stay readable over the tray (and the stage ends in cream).
+  if (window.matchMedia(`(max-width: ${PHONE_MAX}px)`).matches) {
+    tl.fromTo(scrim, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.12 }, 0.7);
     tl.fromTo(copy, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.1, ease: "power2.out", immediateRender: false }, 0.72);
   }
   tl.to(layerTitle, { yPercent: -60, autoAlpha: 0, duration: 0.42, ease: "power1.in" }, 0.04);

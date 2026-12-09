@@ -16,6 +16,7 @@
 :root {
   --cream: #f1e7d8;
   --cream-deep: #e8dac6;
+  --stage-cream: #f0e7d6; /* the video's background cream (after the colour grade) */
   --coffee: #3b2418;
   --coffee-soft: #5a3d2e;
   --terra: #c2714b;
@@ -111,6 +112,8 @@ a { color: inherit; text-underline-offset: 0.2em; }
   min-height: 60vh;
   display: grid;
   place-items: center;
-  background: var(--cream-deep);
+  /* Starts in the stage's own cream and deepens over a short distance, so there is
+     no hard line where the pinned hero ends. */
+  background: var(--grain), linear-gradient(var(--stage-cream), var(--cream-deep) 8rem);
   color: var(--coffee-soft);
 }
