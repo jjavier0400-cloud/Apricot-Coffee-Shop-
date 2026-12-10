@@ -175,6 +175,9 @@ export function initStage() {
   if (reduce) return;
   document.documentElement.classList.add("js-motion");
 
+  // Phones: the browser's address bar showing/hiding changes only the height; don't
+  // recompute the whole scroll layout for that.
+  ScrollTrigger.config({ ignoreMobileResize: true });
   ScrollSmoother.create({
     wrapper: "#smooth-wrapper",
     content: "#smooth-content",
@@ -187,9 +190,13 @@ export function initStage() {
   const canvas = section.querySelector(".stage__canvas");
   const ctx = canvas.getContext("2d");
 
-  // Phones get the 960-wide frames, everything else the 1920-wide ones.
-  const set = window.innerWidth <= PHONE_MAX ? 960 : 1920;
-  const frames = new Array(FRAME_COUNT).fill(null); // { img, bg } once a frame is ready
+  // Phones get the 960-wide frames, everything else the 1920-wide ones. Checked again
+  // whenever the width changes (see the resize handler at the end).
+  const pickSet = () => (window.innerWidth <= PHONE_MAX ? 960 : 1920);
+  let set = pickSet();
+  // { img, bg } once a frame is ready. After a switch of frame set, the old set's pictures
+  // stay here until the new set's ones replace them, so the canvas never goes blank.
+  const frames = new Array(FRAME_COUNT).fill(null);
   let current = 0; // the frame the scroll position asks for
   let zoom = 0; // phones: how far the video has grown to full screen
   let sipZoom = 0; // phones: how far the video has zoomed out to the SIP end framing
@@ -276,14 +283,18 @@ export function initStage() {
     }
   }
 
-  const started = new Set();
+  // `round` goes up by one each time the frame set changes, so downloads still running for
+  // the old set are ignored when they finish.
+  let started = new Set(), round = 0;
   function load(i) {
     if (started.has(i)) return Promise.resolve();
     started.add(i);
+    const mine = round;
     const img = new Image();
     img.decoding = "async";
     img.src = frameUrl(set, i);
     return img.decode().then(() => {
+      if (mine !== round) return;
       frames[i] = { img, bg: sampleBg(img, isSip(i)) };
       if (Math.abs(i - current) < 3) draw();
     }).catch(() => {});
@@ -300,14 +311,19 @@ export function initStage() {
   order.push(POUR_COUNT - 1, POUR_COUNT, FRAME_COUNT - 1);
   for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < FRAME_COUNT; i += step) if (!order.includes(i)) order.push(i);
   let next = 0;
-  const worker = () => (next < order.length ? load(order[next++]).then(worker) : null);
+  const worker = (r) => (r === round && next < order.length ? load(order[next++]).then(() => worker(r)) : null);
   // Start right away, but only 3 at a time while the photo is still downloading (it comes
   // first); 3 more once it has arrived.
-  for (let n = 0; n < 3; n++) worker();
+  for (let n = 0; n < 3; n++) worker(round);
   const poster = section.querySelector(".stage__poster");
-  const more = () => { for (let n = 0; n < 3; n++) worker(); };
+  const more = () => { for (let n = 0; n < 3; n++) worker(round); };
   if (!poster || poster.complete) more();
   else { poster.addEventListener("load", more, { once: true }); poster.addEventListener("error", more, { once: true }); }
+  // The width crossed PHONE_MAX: download the other set, in the same order, 6 at a time.
+  function switchSet(s) {
+    set = s; round++; started = new Set(); next = 0;
+    for (let n = 0; n < 6; n++) worker(round);
+  }
 
   // ── Headlines ────────────────────────────────────────────────────────────
   const layerTitle = section.querySelector(".stage__title--layer");
@@ -319,6 +335,20 @@ export function initStage() {
   pourTitle.setAttribute("aria-label", word);
   pourTitle.innerHTML = [...word].map((c) => `<span class="ch" aria-hidden="true">${c}</span>`).join("");
   const letters = pourTitle.querySelectorAll(".ch");
+
+  // Horizontal centring is GSAP's job here, in percent of each element's own width, so it
+  // stays right at any size. (GSAP writes its own transform on everything it animates,
+  // which replaces the stylesheet's translateX(-50%); if it isn't told the centring, it
+  // keeps whatever offset it found at load, which breaks after a resize.)
+  // gsap.matchMedia re-runs this when the screen crosses the phone breakpoint.
+  gsap.matchMedia().add(
+    { phone: `(max-width: ${PHONE_MAX}px)`, wide: `(min-width: ${PHONE_MAX + 1}px)` },
+    ({ conditions }) => {
+      gsap.set(layerTitle, { x: 0, xPercent: -50 }); // centred at every width
+      // POUR and the intro text: centred on phones, at the left margin on wider screens.
+      gsap.set([pourTitle, copy], { x: 0, xPercent: conditions.phone ? -50 : 0 });
+    },
+  );
 
   // One timeline, scrubbed by the pinned scroll. 0 = top of the page, 1 = end of POUR,
   // SIP_END = end of SIP and of the pin.
@@ -339,16 +369,26 @@ export function initStage() {
   // Show the video at timeline position p. Phones and other tall screens first pass p
   // through phoneWarp (see phone-motion.js), so their camera moves and zooms change the
   // picture evenly per scroll pixel; `raw` skips that (used only to measure it).
-  function show(p, raw) {
+  // `force` redraws even if nothing changed (after a resize).
+  function show(p, raw, force) {
     const tall = canvas.clientWidth / canvas.clientHeight < 1.2;
     const q = tall && !raw ? phoneWarp(p) : p;
     const i = frameAt(q);
     const z = ramp(q, FADE_SHARE, PHONE_ZOOM_END);
     // Phones: zoom out to the SIP end framing, spread over all of SIP.
     const m = ramp(q, 1, SIP_END);
-    if (i !== current || z !== zoom || m !== sipZoom) { current = i; zoom = z; sipZoom = m; draw(); }
+    if (force || i !== current || z !== zoom || m !== sipZoom) { current = i; zoom = z; sipZoom = m; draw(); }
   }
-  if (debug) debug.show = show;
+  if (debug) {
+    debug.show = show;
+    // Which frame set is in use, how many of its frames have arrived, the canvas size, and
+    // whether the phone mapping and framing are active.
+    debug.info = () => ({
+      set, loaded: frames.filter((f) => f && f.img.src.includes(`-${set}/`)).length,
+      canvas: [canvas.width, canvas.height], css: [canvas.clientWidth, canvas.clientHeight],
+      phoneMapping: canvas.clientWidth / canvas.clientHeight < 1.2, zoom: +zoom.toFixed(3), sipZoom: +sipZoom.toFixed(3), frame: current,
+    });
+  }
   tl.to(play, { p: SIP_END, duration: SIP_END, onUpdate: () => show(play.p) }, 0);
 
   // Photo → video crossfade at the very start.
@@ -371,7 +411,26 @@ export function initStage() {
   // slides up under the fixed Apricot logo. Scrolling back brings it back.
   tl.to(pourTitle, { y: -60, autoAlpha: 0, duration: 0.06, ease: "power1.in" }, 1);
 
-  window.addEventListener("resize", draw);
+  // Resizing.
+  // 1) The canvas redraws whenever its displayed size changes (draw() resizes its drawing
+  //    surface to match). Watching the canvas itself, not the window, matters: ScrollTrigger
+  //    re-sizes the pinned screen a moment after the window's resize event.
+  // 2) When the WIDTH has changed, 200 ms after the last resize event: pick the frame set
+  //    for the new width, and work out again which frame, zoom and phone framing this scroll
+  //    position needs (a phone and a wide screen show the same scroll position differently).
+  //    Height-only changes (a phone's address bar) stop at 1).
+  new ResizeObserver(() => draw()).observe(canvas);
+  let lastWidth = window.innerWidth, settle = 0;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === lastWidth) return;
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      lastWidth = window.innerWidth;
+      const s = pickSet();
+      if (s !== set) switchSet(s);
+      show(play.p, false, true);
+    }, 200);
+  });
   startGrain(section.querySelector(".stage__start .stage__grain"), pin);
 }
 
