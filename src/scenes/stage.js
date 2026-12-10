@@ -2,6 +2,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
 import { SIP_POS } from "./sip-motion.js";
+import { PHONE_WARP } from "./phone-motion.js";
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
 
@@ -14,8 +15,21 @@ const PIN_LENGTH = POUR_PIN + SIP_PIN;
 // The timeline counts LAYER → POUR as 0..1 (all the settings below use that scale);
 // SIP runs from 1 to SIP_END, so it gets SIP_PIN screen heights of scroll.
 const SIP_END = 1 + SIP_PIN / POUR_PIN;
-// Phones: during the first part of SIP the raised video eases back down to full screen.
-const PHONE_DROP_FROM = 1, PHONE_DROP_TO = 1.12;
+// SIP's first frames get extra scroll so its camera move starts gently out of POUR's still
+// ending: frame 1 gets SIP_EASE_SLOW times its share, tapering back to normal by frame
+// SIP_EASE_FRAMES.
+const SIP_EASE_FRAMES = 10;
+const SIP_EASE_SLOW = 4;
+// Phones and other tall screens, during SIP: the video zooms out so the cup and the cezve
+// both fit. At the end the screen width shows PHONE_SIP_SPAN source pixels (of 1920),
+// with source point (PHONE_SIP_CX, PHONE_SIP_CY) at the middle of the screen: that is just
+// right of the coffee stream, halfway down the pour. The space above and below the video is
+// filled with the cream of the frame's own top and bottom edges.
+const PHONE_SIP_SPAN = 960;
+const PHONE_SIP_CX = 990, PHONE_SIP_CY = 450;
+// How soft the video's top and bottom edges are at the end, as a share of its height.
+// The top one is thin because the cezve's rim comes close to the frame's top edge.
+const PHONE_SIP_BAND_TOP = 0.03, PHONE_SIP_BAND_BOTTOM = 0.08;
 // Share of the pinned scroll that the camera push-in gets (the pour gets the rest).
 const PUSH_SHARE = 0.65;
 // The page opens on the high-res photo; it crossfades into the video over this share
@@ -24,15 +38,10 @@ const FADE_SHARE = 0.04;
 // Film grain: how many times a second the grain changes.
 const GRAIN_FPS = 12;
 // Phones and other tall screens: by this point of the pin the video has grown from the
-// opening layout to fill the whole screen (so its soft edges are off-screen).
+// opening layout to fill the whole screen (so its soft edges are off-screen). It then
+// stays full-screen through the pour.
 const PHONE_ZOOM_END = 0.25;
-// Phones, during the pour: the video rises by this share of the screen height, so the syrup
-// pool lands in the upper middle of the screen and the cream space below holds the text.
-const PHONE_LIFT = 0.24;
-const PHONE_LIFT_FROM = 0.66, PHONE_LIFT_TO = 0.8;
-// Phones: the intro text comes back here, once the pool has formed.
-const PHONE_COPY_AT = 0.88;
-// Screens this wide or narrower count as phones (smaller frames, copy returns at the end).
+// Screens this wide or narrower count as phones (they get the smaller frames).
 const PHONE_MAX = 768;
 // How many frames load right away, before the rest of the page has finished.
 const FIRST_BATCH = 20;
@@ -66,15 +75,29 @@ for (let k = 1; k < POUR_COUNT; k++) pos[k] = pos[k - 1] + (LONG_STEPS.has(k) ? 
 // much the picture has changed up to that point (the running total of the difference
 // between neighbouring frames). Scroll t asks for "t of the total change", and we find the
 // frame sitting there, so every scroll pixel shows the same amount of movement.
+// Ease-in: POUR ends almost still, and even movement would start SIP at full speed. So the
+// first SIP_EASE_FRAMES steps are stretched (more scroll for the same change), most at the
+// first step, then the list is rescaled to 0..1 again.
+const sipPos = (() => {
+  const step = SIP_POS.map((v, k) => (k ? v - SIP_POS[k - 1] : 0));
+  for (let k = 1; k <= SIP_EASE_FRAMES; k++) {
+    const left = (SIP_EASE_FRAMES - k + 1) / SIP_EASE_FRAMES; // 1 at the first step → 0.1 at the last
+    step[k] *= 1 + (SIP_EASE_SLOW - 1) * left * left;
+  }
+  const out = [0];
+  for (let k = 1; k < step.length; k++) out[k] = out[k - 1] + step[k];
+  return out.map((v) => v / out[out.length - 1]);
+})();
+
 function sipFrameAt(t) {
   // Binary search: the last frame whose position is at or before t.
   let lo = 0, hi = SIP_COUNT - 1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (SIP_POS[mid] <= t) lo = mid; else hi = mid - 1;
+    if (sipPos[mid] <= t) lo = mid; else hi = mid - 1;
   }
   // Pick whichever neighbour is closer.
-  if (lo < SIP_COUNT - 1 && t - SIP_POS[lo] > SIP_POS[lo + 1] - t) lo++;
+  if (lo < SIP_COUNT - 1 && t - sipPos[lo] > sipPos[lo + 1] - t) lo++;
   return lo;
 }
 
@@ -91,6 +114,22 @@ function frameAt(p) {
   // Pick whichever neighbour is closer.
   if (k < b && target - pos[k] > pos[k + 1] - target) k++;
   return k;
+}
+
+// Phones: timeline position → the position the video should show.
+// Same idea as the SIP map, measured on the phone view itself: on a narrow screen the
+// push-in (with its zoom to full screen) and SIP (with its zoom-out) change the picture
+// unevenly, so each scene's table lists where the video should be after each equal slice of
+// scroll. Between table points we interpolate in a straight line. The pour in between is
+// left as it is.
+function phoneWarp(p) {
+  for (const seg of PHONE_WARP) {
+    if (p <= seg.from || p >= seg.to) continue;
+    const t = ((p - seg.from) / (seg.to - seg.from)) * (seg.at.length - 1);
+    const j = Math.min(Math.floor(t), seg.at.length - 2), f = t - j;
+    return seg.at[j] + (seg.at[j + 1] - seg.at[j]) * f;
+  }
+  return p;
 }
 
 // Fill the screen with the 16:9 video (cover), centred.
@@ -110,19 +149,24 @@ function ramp(p, from, to) {
 // Wide screens: always fill the screen (cover).
 // Tall screens (phones): it opens at 1.8x the screen width, centred a bit below the middle,
 // exactly like the first photo (the same rule is in stage.css). During the push-in it grows
-// smoothly to fill the whole screen, so the tray is full-bleed and the syrup falls from
-// the very top of the screen. During the pour it rises (`lift`, 0..1) so the pool sits in
-// the upper middle. `fadeTop` / `fadeBottom`: how strongly those edges are softened.
-function videoRect(vw, vh, k, lift) {
-  if (vw / vh >= 1.2) return { ...coverRect(vw, vh), fadeTop: 0, fadeBottom: 0 };
+// smoothly to fill the whole screen (`k`, 0..1), so the tray is full-bleed and the syrup
+// falls from the very top of the screen, and stays that way through the pour. During SIP it
+// zooms out (`m`, 0..1) to the end framing set by the PHONE_SIP_ settings.
+// `bandTop` / `bandBottom`: height of the soft top and bottom edges, as a share of the video.
+function videoRect(vw, vh, k, m) {
+  if (vw / vh >= 1.2) return { ...coverRect(vw, vh), bandTop: 0, bandBottom: 0 };
+  const mix = (u, v, t) => u + (v - u) * t;
   const w0 = Math.min(vw * 1.8, (vh * 16) / 9), h0 = (w0 * 9) / 16;
   const a = { x: (vw - w0) / 2, y: vh * 0.56 - h0 / 2, w: w0, h: h0 };
   const b = coverRect(vw, vh);
-  const mix = (u, v) => u + (v - u) * k;
-  return {
-    x: mix(a.x, b.x), y: mix(a.y, b.y) - lift * PHONE_LIFT * vh, w: mix(a.w, b.w), h: mix(a.h, b.h),
-    fadeTop: 1 - k, fadeBottom: Math.max(1 - k, lift),
-  };
+  // SIP end framing: never larger than full-screen.
+  const s = Math.min(b.w / 1920, vw / PHONE_SIP_SPAN);
+  const e = { x: vw / 2 - PHONE_SIP_CX * s, y: vh / 2 - PHONE_SIP_CY * s, w: 1920 * s, h: 1080 * s };
+  const r = {};
+  for (const key of ["x", "y", "w", "h"]) r[key] = mix(mix(a[key], b[key], k), e[key], m);
+  r.bandTop = 0.08 * (1 - k) + PHONE_SIP_BAND_TOP * m;
+  r.bandBottom = 0.1 * (1 - k) + PHONE_SIP_BAND_BOTTOM * m;
+  return r;
 }
 
 export function initStage() {
@@ -148,20 +192,37 @@ export function initStage() {
   const frames = new Array(FRAME_COUNT).fill(null); // { img, bg } once a frame is ready
   let current = 0; // the frame the scroll position asks for
   let zoom = 0; // phones: how far the video has grown to full screen
-  let lift = 0; // phones: how far the video has risen during the pour
+  let sipZoom = 0; // phones: how far the video has zoomed out to the SIP end framing
   // Test hook (only with ?debug in the address): which frame was asked for and which was drawn.
   const debug = /[?&]debug\b/.test(location.search) ? (window.__stage = { want: 0, drawn: -1, blank: 0 }) : null;
 
-  // The cream colour in a plain corner of this frame, so the canvas edges blend in.
-  // POUR: top-right. SIP: top-left (the cezve's handle reaches into the top-right).
+  // The cream of this frame's plain edges, so the cream around the video blends in.
+  // `top` fills above the video, `bottom` below it.
+  // POUR: its top-right corner (always plain table) for both.
+  // SIP: the strip along the frame's top edge and the strip along its bottom edge, across the
+  // part phones see at the end (source x 510–1470). Objects pass through those strips (the
+  // cezve's rim, baklava, the saucer's shadow), so only plain-cream pixels are averaged:
+  // bright, and warm but not strongly coloured.
   const probe = document.createElement("canvas");
-  probe.width = probe.height = 1;
+  probe.width = 96; probe.height = 4;
   const probeCtx = probe.getContext("2d", { willReadFrequently: true });
-  function sampleBg(img, sip) {
+  function cream(img, x, y, w, h) {
     const s = img.naturalWidth / 1920;
-    probeCtx.drawImage(img, (sip ? 20 : 1700) * s, 20 * s, 200 * s, 120 * s, 0, 0, 1, 1);
-    const [r, g, b] = probeCtx.getImageData(0, 0, 1, 1).data;
+    probeCtx.drawImage(img, x * s, y * s, w * s, h * s, 0, 0, 96, 4);
+    const d = probeCtx.getImageData(0, 0, 96, 4).data;
+    let r = 0, g = 0, b = 0, n = 0, R = 0, G = 0, B = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      R += d[i]; G += d[i + 1]; B += d[i + 2];
+      if (d[i] > 200 && d[i] - d[i + 2] > 15 && d[i] - d[i + 2] < 50) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+    }
+    // No plain cream at all in the strip: fall back to its plain average.
+    if (!n) { n = d.length / 4; r = R; g = G; b = B; }
+    [r, g, b] = [r / n, g / n, b / n].map(Math.round);
     return { solid: `rgb(${r},${g},${b})`, clear: `rgba(${r},${g},${b},0)` };
+  }
+  function sampleBg(img, sip) {
+    if (!sip) { const c = cream(img, 1700, 20, 200, 120); return { top: c, bottom: c }; }
+    return { top: cream(img, 510, 0, 960, 12), bottom: cream(img, 510, 1056, 960, 24) };
   }
 
   // Nearest frame to i that has finished loading (so a fast scroll never shows a blank).
@@ -192,23 +253,25 @@ export function initStage() {
     const cw = Math.round(vw * dpr), ch = Math.round(vh * dpr);
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const r = videoRect(vw, vh, zoom, lift);
-    ctx.fillStyle = f.bg.solid;
-    ctx.fillRect(0, 0, vw, vh);
+    const r = videoRect(vw, vh, zoom, sipZoom);
+    // Flat cream above and below the video, each matching that edge of the frame.
+    const mid = r.y + r.h / 2;
+    ctx.fillStyle = f.bg.top.solid; ctx.fillRect(0, 0, vw, mid);
+    ctx.fillStyle = f.bg.bottom.solid; ctx.fillRect(0, mid, vw, vh - mid);
     ctx.drawImage(f.img, r.x, r.y, r.w, r.h);
-    // Soften the top and bottom edges of the video into the background. The soft bands
+    // Soften the top and bottom edges of the video into that cream. The soft bands
     // shrink to nothing when those edges are off-screen.
     // (Fade to the same cream at 0% opacity: plain "transparent" would fade through grey.)
-    if (r.fadeTop > 0) {
-      const band = r.h * 0.08 * r.fadeTop;
+    if (r.bandTop > 0) {
+      const band = r.h * r.bandTop;
       const top = ctx.createLinearGradient(0, r.y, 0, r.y + band);
-      top.addColorStop(0, f.bg.solid); top.addColorStop(1, f.bg.clear);
+      top.addColorStop(0, f.bg.top.solid); top.addColorStop(1, f.bg.top.clear);
       ctx.fillStyle = top; ctx.fillRect(0, r.y - 1, vw, band + 1);
     }
-    if (r.fadeBottom > 0) {
-      const band = r.h * 0.1 * r.fadeBottom;
+    if (r.bandBottom > 0) {
+      const band = r.h * r.bandBottom;
       const bot = ctx.createLinearGradient(0, r.y + r.h - band, 0, r.y + r.h);
-      bot.addColorStop(0, f.bg.clear); bot.addColorStop(1, f.bg.solid);
+      bot.addColorStop(0, f.bg.bottom.clear); bot.addColorStop(1, f.bg.bottom.solid);
       ctx.fillStyle = bot; ctx.fillRect(0, r.y + r.h - band, vw, band + 1);
     }
   }
@@ -250,7 +313,6 @@ export function initStage() {
   const layerTitle = section.querySelector(".stage__title--layer");
   const copy = section.querySelector(".stage__copy");
   const foot = section.querySelector(".stage__foot");
-  const isPhone = window.matchMedia(`(max-width: ${PHONE_MAX}px)`).matches;
   const pourTitle = section.querySelector(".stage__title--pour");
   // Split POUR into letters so they can rise one after another.
   const word = pourTitle.textContent;
@@ -274,16 +336,20 @@ export function initStage() {
 
   // The video: a stand-in value from 0 to SIP_END that picks the frame (POUR, then SIP).
   const play = { p: 0 };
-  tl.to(play, {
-    p: SIP_END, duration: SIP_END,
-    onUpdate: () => {
-      const i = frameAt(play.p);
-      const z = ramp(play.p, FADE_SHARE, PHONE_ZOOM_END);
-      // Phones: rises for the pour, comes back down as SIP begins.
-      const l = isPhone ? ramp(play.p, PHONE_LIFT_FROM, PHONE_LIFT_TO) - ramp(play.p, PHONE_DROP_FROM, PHONE_DROP_TO) : 0;
-      if (i !== current || z !== zoom || l !== lift) { current = i; zoom = z; lift = l; draw(); }
-    },
-  }, 0);
+  // Show the video at timeline position p. Phones and other tall screens first pass p
+  // through phoneWarp (see phone-motion.js), so their camera moves and zooms change the
+  // picture evenly per scroll pixel; `raw` skips that (used only to measure it).
+  function show(p, raw) {
+    const tall = canvas.clientWidth / canvas.clientHeight < 1.2;
+    const q = tall && !raw ? phoneWarp(p) : p;
+    const i = frameAt(q);
+    const z = ramp(q, FADE_SHARE, PHONE_ZOOM_END);
+    // Phones: zoom out to the SIP end framing, spread over all of SIP.
+    const m = ramp(q, 1, SIP_END);
+    if (i !== current || z !== zoom || m !== sipZoom) { current = i; zoom = z; sipZoom = m; draw(); }
+  }
+  if (debug) debug.show = show;
+  tl.to(play, { p: SIP_END, duration: SIP_END, onUpdate: () => show(play.p) }, 0);
 
   // Photo → video crossfade at the very start.
   tl.fromTo(canvas, { autoAlpha: 0 }, { autoAlpha: 1, duration: FADE_SHARE }, 0);
@@ -293,11 +359,6 @@ export function initStage() {
   // A soft cream fade along the bottom edge comes in during the push-in, so the stage
   // always ends in exactly the same cream as the section after it (no visible line).
   tl.fromTo(foot, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 }, 0.3);
-  // Phones: the intro text and buttons come back in the cream space under the raised
-  // video, once the syrup pool has formed.
-  if (isPhone) {
-    tl.fromTo(copy, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.08, ease: "power2.out", immediateRender: false }, PHONE_COPY_AT);
-  }
   tl.to(layerTitle, { yPercent: -60, autoAlpha: 0, duration: 0.42, ease: "power1.in" }, 0.04);
 
   // POUR rises in letter by letter as the first drip appears (around 0.70).
@@ -309,8 +370,6 @@ export function initStage() {
   // As SIP begins, POUR drifts on up and fades out, well before the pin ends, so it never
   // slides up under the fixed Apricot logo. Scrolling back brings it back.
   tl.to(pourTitle, { y: -60, autoAlpha: 0, duration: 0.06, ease: "power1.in" }, 1);
-  // Phones: the intro text that came back during the pour leaves the same way.
-  if (isPhone) tl.to(copy, { autoAlpha: 0, y: -30, duration: 0.06, ease: "power1.in" }, 1);
 
   window.addEventListener("resize", draw);
   startGrain(section.querySelector(".stage__start .stage__grain"), pin);
