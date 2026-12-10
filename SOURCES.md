@@ -27,14 +27,16 @@ Every asset used in this practice project and where it came from.
 | Baklava stack with syrup drips (transparent), unused | none in the project | Higgsfield, GPT Image 2.6 edit of the dry stack, job `b47f2b9a-8c94-4c73-91a3-09b4bf00e219`, 2026-12-08 | 2 credits | 1744×2336; earlier idea, not used on the site; logged late (2026-12-09) |
 | Copper syrup pitcher (transparent), unused | none in the project | Higgsfield, GPT Image 2.6, job `a2fa5d29-2aa5-4783-8a34-f02f31ed2843`, 2026-12-08, dry stack used as a light/colour reference | 2 credits | 2048×2048; earlier idea, not used on the site; logged late (2026-12-09) |
 | Scene 3 (SIP): end frame, try 1 | `assets-src/continuous/sip-end-try1.png` | Higgsfield, GPT Image 2.6, 16:9, 1k, medium, POUR end frame (job `18a5c594…`) as reference, job `b711242b-6c6e-4242-b99c-9a2208885bde`, 2026-12-09 | 1 credit | 1344×752; try 1 of 3, approved (no try 2) |
+| Scene 3 (SIP): clip (raw) | `assets-src/continuous/clip-sip-magi2-raw.mp4` | Higgsfield, MAGI-2, 6 s, 1080p, 16:9, no audio, start frame `sip-start-pour-last.png` (media `909169fc…`) + end frame `sip-end-matched-v2.png` (media `56fd564b…`), job `22da6ad0-0223-4d57-a9ee-7755e7a7aa17`, 2026-12-10 | 15 credits | 1920×1080, 25 fps, 154 frames, 6.16 s; one try, accepted by Jose 2026-12-10: no retake, no more generation |
+| Scene 3 (SIP): canvas frames | `public/frames/sip-1920/f000–f147.webp` (11 MB, WebP quality 75), `public/frames/sip-960/f000–f147.webp` (4.4 MB, WebP quality 70, for phones); scroll map `src/scenes/sip-motion.js` | Made locally with ffmpeg from `clip-sip-magi2-raw.mp4` (decoded at 16 bits per channel): removed 6 repeated frames (24, 49, 74, 99, 124, 153); same colour grade as POUR; then a per-frame red/green/blue gain so the plain-table cream (bright, low-colour pixels in the top band) slides evenly from POUR's last frame (238.0, 229.9, 212.3) to the end still (238.9, 230.8, 212.6), refined against each encoded file, separately for each size. Scroll map: running total of the mean absolute difference between neighbouring source frames, minus a 0.15 noise floor, scaled 0..1 | free | 148 frames each. Cream checks (worst channel): seam vs POUR f146 0.46 (1920) / 0.28 (960); last frame vs end still 0.41 / 0.29; every frame within 0.53 / 0.29 of its target. Clip raw drifted up to ~6 |
 | Headline font: Shrikhand | `public/fonts/shrikhand-400-latin*.woff2` | Google Fonts (SIL Open Font License), self-hosted | free | |
 | Body font: DM Sans | `public/fonts/dm-sans-latin*.woff2` | Google Fonts (SIL Open Font License), self-hosted | free | |
 
-**Higgsfield credits used: 30.75 of 80** (matches Higgsfield's own log on 2026-12-09).
+**Higgsfield credits used: 45.75 of 80** (matches Higgsfield's own log on 2026-12-10).
 
 - Sprites and early ideas: 14 credits (7 GPT Image 2.6 images at 2 each)
 - Continuous-scroll POUR (branch `continuous-scroll`): 15.75 credits (end frame 0.75 + MAGI-2 clip 15; the Hailuo attempt was rejected and free)
-- Continuous-scroll SIP: 1 credit so far (end frame try 1)
+- Continuous-scroll SIP: 16 credits (end frame try 1: 1, MAGI-2 clip: 15). SIP generation is closed: no retake, no more generation
 
 ## Prompts
 

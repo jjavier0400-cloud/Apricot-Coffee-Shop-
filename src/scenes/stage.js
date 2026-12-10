@@ -1,12 +1,21 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
+import { SIP_POS } from "./sip-motion.js";
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
 
 // ── Settings you can change ────────────────────────────────────────────────
 // How long the stage stays pinned, in screen heights. More = slower scrubbing.
-const PIN_LENGTH = 4;
+// LAYER → POUR gets the first POUR_PIN screen heights, the SIP frames the rest.
+const POUR_PIN = 4;
+const SIP_PIN = 2;
+const PIN_LENGTH = POUR_PIN + SIP_PIN;
+// The timeline counts LAYER → POUR as 0..1 (all the settings below use that scale);
+// SIP runs from 1 to SIP_END, so it gets SIP_PIN screen heights of scroll.
+const SIP_END = 1 + SIP_PIN / POUR_PIN;
+// Phones: during the first part of SIP the raised video eases back down to full screen.
+const PHONE_DROP_FROM = 1, PHONE_DROP_TO = 1.12;
 // Share of the pinned scroll that the camera push-in gets (the pour gets the rest).
 const PUSH_SHARE = 0.65;
 // The page opens on the high-res photo; it crossfades into the video over this share
@@ -29,8 +38,12 @@ const PHONE_MAX = 768;
 const FIRST_BATCH = 20;
 // ───────────────────────────────────────────────────────────────────────────
 
-// The clip, cleaned up: 147 frames (the repeated ones were removed).
-const FRAME_COUNT = 147;
+// The POUR clip, cleaned up: 147 frames (the repeated ones were removed).
+const POUR_COUNT = 147;
+// The SIP clip, cleaned up the same way: 148 frames. They come straight after POUR's in one
+// numbered list, so frame POUR_COUNT is SIP's first frame.
+const SIP_COUNT = SIP_POS.length;
+const FRAME_COUNT = POUR_COUNT + SIP_COUNT;
 // Last frame of the camera push-in (3.4 s into the original clip).
 const PUSH_END = 82;
 // Frames that come right after a removed repeat. The step into them is about
@@ -38,18 +51,40 @@ const PUSH_END = 82;
 const LONG_STEPS = new Set([24, 48, 72, 96, 120, 144]);
 const LONG_STEP = 1.45;
 
-const frameUrl = (set, i) => `/frames/pour-${set}/f${String(i).padStart(3, "0")}.webp`;
+const isSip = (i) => i >= POUR_COUNT;
+const frameUrl = (set, i) => isSip(i)
+  ? `/frames/sip-${set}/f${String(i - POUR_COUNT).padStart(3, "0")}.webp`
+  : `/frames/pour-${set}/f${String(i).padStart(3, "0")}.webp`;
 
-// Position of every frame on an even "motion" scale.
+// Position of every POUR frame on an even "motion" scale.
 const pos = [0];
-for (let k = 1; k < FRAME_COUNT; k++) pos[k] = pos[k - 1] + (LONG_STEPS.has(k) ? LONG_STEP : 1);
+for (let k = 1; k < POUR_COUNT; k++) pos[k] = pos[k - 1] + (LONG_STEPS.has(k) ? LONG_STEP : 1);
 
-// Scroll progress (0..1) → frame number.
+// SIP: share of the SIP scroll (t, 0..1) → SIP frame number.
+// The trick: the clip starts fast and slows to almost still, so spreading its frames evenly
+// over the scroll would make it rush, then crawl. SIP_POS instead places each frame by how
+// much the picture has changed up to that point (the running total of the difference
+// between neighbouring frames). Scroll t asks for "t of the total change", and we find the
+// frame sitting there, so every scroll pixel shows the same amount of movement.
+function sipFrameAt(t) {
+  // Binary search: the last frame whose position is at or before t.
+  let lo = 0, hi = SIP_COUNT - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (SIP_POS[mid] <= t) lo = mid; else hi = mid - 1;
+  }
+  // Pick whichever neighbour is closer.
+  if (lo < SIP_COUNT - 1 && t - SIP_POS[lo] > SIP_POS[lo + 1] - t) lo++;
+  return lo;
+}
+
+// Timeline position (0..SIP_END) → frame number in the combined list.
 function frameAt(p) {
+  if (p > 1) return POUR_COUNT + sipFrameAt((p - 1) / (SIP_END - 1));
   let a, b, t;
   if (p <= FADE_SHARE) return 0;
   if (p <= PUSH_SHARE) { a = 0; b = PUSH_END; t = (p - FADE_SHARE) / (PUSH_SHARE - FADE_SHARE); }
-  else { a = PUSH_END; b = FRAME_COUNT - 1; t = (p - PUSH_SHARE) / (1 - PUSH_SHARE); }
+  else { a = PUSH_END; b = POUR_COUNT - 1; t = (p - PUSH_SHARE) / (1 - PUSH_SHARE); }
   const target = pos[a] + t * (pos[b] - pos[a]);
   let k = a;
   while (k < b && pos[k + 1] <= target) k++;
@@ -117,19 +152,27 @@ export function initStage() {
   // Test hook (only with ?debug in the address): which frame was asked for and which was drawn.
   const debug = /[?&]debug\b/.test(location.search) ? (window.__stage = { want: 0, drawn: -1, blank: 0 }) : null;
 
-  // The cream colour in this frame's top-right corner, so the canvas edges blend in.
+  // The cream colour in a plain corner of this frame, so the canvas edges blend in.
+  // POUR: top-right. SIP: top-left (the cezve's handle reaches into the top-right).
   const probe = document.createElement("canvas");
   probe.width = probe.height = 1;
   const probeCtx = probe.getContext("2d", { willReadFrequently: true });
-  function sampleBg(img) {
+  function sampleBg(img, sip) {
     const s = img.naturalWidth / 1920;
-    probeCtx.drawImage(img, 1700 * s, 20 * s, 200 * s, 120 * s, 0, 0, 1, 1);
+    probeCtx.drawImage(img, (sip ? 20 : 1700) * s, 20 * s, 200 * s, 120 * s, 0, 0, 1, 1);
     const [r, g, b] = probeCtx.getImageData(0, 0, 1, 1).data;
     return { solid: `rgb(${r},${g},${b})`, clear: `rgba(${r},${g},${b},0)` };
   }
 
   // Nearest frame to i that has finished loading (so a fast scroll never shows a blank).
+  // It looks inside the same scene first, so a SIP position never shows a POUR picture
+  // (or the other way round) unless that scene has nothing loaded yet.
   function nearestReady(i) {
+    const lo = isSip(i) ? POUR_COUNT : 0, hi = isSip(i) ? FRAME_COUNT - 1 : POUR_COUNT - 1;
+    for (let d = 0; d <= hi - lo; d++) {
+      if (i - d >= lo && frames[i - d]) return i - d;
+      if (i + d <= hi && frames[i + d]) return i + d;
+    }
     for (let d = 0; d < FRAME_COUNT; d++) {
       if (frames[i - d]) return i - d;
       if (frames[i + d]) return i + d;
@@ -178,20 +221,21 @@ export function initStage() {
     img.decoding = "async";
     img.src = frameUrl(set, i);
     return img.decode().then(() => {
-      frames[i] = { img, bg: sampleBg(img) };
+      frames[i] = { img, bg: sampleBg(img, isSip(i)) };
       if (Math.abs(i - current) < 3) draw();
     }).catch(() => {});
   }
 
   // One download queue, in this order:
   // 1) frame 0, then the first FIRST_BATCH frames, so the start of the push-in is ready at once;
-  // 2) the rest as a rough pass first (every 16th frame, then every 8th ...) so any scroll
-  //    position soon has a close frame, then the gaps. Until a frame arrives, the nearest
-  //    loaded one is drawn in its place.
+  // 2) POUR's and SIP's last frames and SIP's first, so both scene ends are always ready;
+  // 3) the rest of both scenes as a rough pass first (every 16th frame, then every 8th ...)
+  //    so any scroll position soon has a close frame, then the gaps. Until a frame arrives,
+  //    the nearest loaded one of the same scene is drawn in its place.
   const order = [];
   for (let i = 0; i < FIRST_BATCH; i++) order.push(i);
+  order.push(POUR_COUNT - 1, POUR_COUNT, FRAME_COUNT - 1);
   for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < FRAME_COUNT; i += step) if (!order.includes(i)) order.push(i);
-  if (!order.includes(FRAME_COUNT - 1)) order.push(FRAME_COUNT - 1);
   let next = 0;
   const worker = () => (next < order.length ? load(order[next++]).then(worker) : null);
   // Start right away, but only 3 at a time while the photo is still downloading (it comes
@@ -214,7 +258,8 @@ export function initStage() {
   pourTitle.innerHTML = [...word].map((c) => `<span class="ch" aria-hidden="true">${c}</span>`).join("");
   const letters = pourTitle.querySelectorAll(".ch");
 
-  // One timeline, 1 unit long, scrubbed by the pinned scroll. 0 = top of the page, 1 = end of the pin.
+  // One timeline, scrubbed by the pinned scroll. 0 = top of the page, 1 = end of POUR,
+  // SIP_END = end of SIP and of the pin.
   const tl = gsap.timeline({
     defaults: { ease: "none" },
     scrollTrigger: {
@@ -227,14 +272,15 @@ export function initStage() {
     },
   });
 
-  // The video: a stand-in value from 0 to 1 that picks the frame.
+  // The video: a stand-in value from 0 to SIP_END that picks the frame (POUR, then SIP).
   const play = { p: 0 };
   tl.to(play, {
-    p: 1, duration: 1,
+    p: SIP_END, duration: SIP_END,
     onUpdate: () => {
       const i = frameAt(play.p);
       const z = ramp(play.p, FADE_SHARE, PHONE_ZOOM_END);
-      const l = isPhone ? ramp(play.p, PHONE_LIFT_FROM, PHONE_LIFT_TO) : 0;
+      // Phones: rises for the pour, comes back down as SIP begins.
+      const l = isPhone ? ramp(play.p, PHONE_LIFT_FROM, PHONE_LIFT_TO) - ramp(play.p, PHONE_DROP_FROM, PHONE_DROP_TO) : 0;
       if (i !== current || z !== zoom || l !== lift) { current = i; zoom = z; lift = l; draw(); }
     },
   }, 0);
@@ -260,22 +306,11 @@ export function initStage() {
     { yPercent: 0, autoAlpha: 1, duration: 0.08, stagger: 0.015, ease: "power2.out" }, 0.67);
   // Then keeps drifting gently while the syrup pours, so nothing ever stands still.
   tl.fromTo(pourTitle, { y: 0 }, { y: -24, duration: 0.33 }, 0.67);
-
-  // When the pin ends and the hero scrolls away, POUR would slide up under the fixed
-  // Apricot logo (same dark colour, so the logo would be lost). It fades out over the 48
-  // pixels around the end of the pin instead (from 24 px before to 24 px after), so it is
-  // gone by the time it reaches the logo. Scrolling back brings it back.
-  gsap.to(pourTitle, {
-    autoAlpha: 0,
-    ease: "none",
-    scrollTrigger: {
-      trigger: section,
-      start: () => `top+=${PIN_LENGTH * window.innerHeight - 24} top`,
-      end: "+=48",
-      scrub: true,
-      invalidateOnRefresh: true,
-    },
-  });
+  // As SIP begins, POUR drifts on up and fades out, well before the pin ends, so it never
+  // slides up under the fixed Apricot logo. Scrolling back brings it back.
+  tl.to(pourTitle, { y: -60, autoAlpha: 0, duration: 0.06, ease: "power1.in" }, 1);
+  // Phones: the intro text that came back during the pour leaves the same way.
+  if (isPhone) tl.to(copy, { autoAlpha: 0, y: -30, duration: 0.06, ease: "power1.in" }, 1);
 
   window.addEventListener("resize", draw);
   startGrain(section.querySelector(".stage__start .stage__grain"), pin);
